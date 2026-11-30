@@ -1,0 +1,38 @@
+# Compilation de FEEDER APP pour iPhone sur les Mac de Codemagic.
+# Résultat : FEEDER_APP_iOS.ipa NON signée, à installer avec Sideloadly (identifiant Apple gratuit, 7 jours).
+workflows:
+  ios-sideload:
+    name: FEEDER APP iPhone (Sideloadly)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+      vars:
+        HOMEBREW_NO_AUTO_UPDATE: 1
+        HOMEBREW_NO_INSTALL_CLEANUP: 1
+    scripts:
+      - name: Préparer le projet Xcode
+        script: |
+          set -e
+          brew install xcodegen
+          xcodegen generate
+      - name: Compiler l'app (sans signature)
+        script: |
+          set -e
+          xcodebuild -project FeederApp.xcodeproj -target FeederApp \
+            -configuration Release -sdk iphoneos \
+            SYMROOT="$CM_BUILD_DIR/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+      - name: Fabriquer le fichier .ipa
+        script: |
+          set -e
+          APP="$CM_BUILD_DIR/build/Release-iphoneos/FeederApp.app"
+          test -d "$APP"
+          rm -rf Payload FEEDER_APP_iOS.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry FEEDER_APP_iOS.ipa Payload
+          ls -lh FEEDER_APP_iOS.ipa
+    artifacts:
+      - FEEDER_APP_iOS.ipa

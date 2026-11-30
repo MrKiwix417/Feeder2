@@ -1,0 +1,109 @@
+FEEDER APP pour iPhone — version d'essai gratuite (Sideloadly, 7 jours)
+=========================================================================
+
+L'app iPhone affiche exactement les mêmes écrans que FEEDER APP v15 sur Android. Seule la liaison
+Bluetooth est propre à l'iPhone. Cette version sert à TESTER sur TON iPhone, sans compte Apple payant.
+Pour la vendre aux clients, il faudra le compte Apple Developer (99 $/an) et l'App Store.
+
+Ce qu'il te faut (tout est gratuit) :
+- un compte GitHub (github.com) ;
+- ton compte Codemagic ;
+- un identifiant Apple normal (conseil : crée-en un second, réservé à ça) ;
+- ton PC Windows et le câble USB de l'iPhone.
+
+
+ÉTAPE 1 — METTRE LE PROJET SUR GITHUB (une seule fois)
+-------------------------------------------------------
+1) Sur github.com : bouton « New » (nouveau dépôt).
+   - Nom : feeder-app-ios.
+   - Cocher « Private » : le code reste privé.
+   - Valider avec « Create repository ».
+2) Sur la page du dépôt : « uploading an existing file ».
+3) Glisser TOUT LE CONTENU du dossier FEEDER_APP_iOS : les dossiers Sources, Support,
+   Resources et www, et les fichiers project.yml et codemagic.yaml.
+   codemagic.yaml doit être à la racine du dépôt, pas dans un sous-dossier.
+4) En bas de la page : « Commit changes ».
+
+
+ÉTAPE 2 — COMPILER AVEC CODEMAGIC
+---------------------------------
+1) Sur codemagic.io : « Add application ».
+   - Choisir GitHub, autoriser l'accès, puis choisir le dépôt feeder-app-ios.
+   - Codemagic trouve tout seul le fichier codemagic.yaml.
+2) Lancer « Start new build » avec le workflow « FEEDER APP iPhone (Sideloadly) ».
+   - Durée : environ 5 à 10 minutes, prises sur les 500 minutes gratuites du mois.
+3) À la fin, onglet « Artifacts » : télécharger FEEDER_APP_iOS.ipa.
+4) Si la compilation échoue (en rouge) : copie-moi le message d'erreur de l'étape en rouge et
+   je corrige. Je n'ai pas de Mac ici, donc cette première compilation est aussi le premier
+   vrai contrôle du code iPhone.
+
+
+ÉTAPE 3 — PRÉPARER LE PC (une seule fois)
+-----------------------------------------
+1) Installer iTunes et iCloud dans leurs versions « site web Apple ».
+   - Ne pas prendre les versions du Microsoft Store : si elles sont installées, les désinstaller
+     d'abord.
+   - Les liens sont donnés sur sideloadly.io.
+2) Installer Sideloadly (sideloadly.io).
+3) Brancher l'iPhone au PC, le déverrouiller, puis répondre « Faire confiance » sur l'iPhone.
+
+
+ÉTAPE 4 — INSTALLER L'APP SUR L'IPHONE
+--------------------------------------
+1) Ouvrir Sideloadly. L'iPhone apparaît en haut.
+2) Glisser FEEDER_APP_iOS.ipa dans la fenêtre.
+3) Taper l'identifiant Apple, puis « Start ». Donner le mot de passe et le code de validation si
+   Apple le demande.
+4) Sur l'iPhone, autoriser l'app :
+   - Réglages → Général → VPN et gestion de l'appareil → ton identifiant Apple → « Faire confiance ».
+   - iOS 16 ou plus récent :
+     a) Réglages → Confidentialité et sécurité → Mode développeur → activer.
+     b) L'iPhone redémarre.
+     c) Confirmer « Activer ».
+5) Ouvrir « Feeder » et accepter l'accès au Bluetooth.
+   - Si tu as refusé par erreur : Réglages → Feeder → Bluetooth.
+
+Si Sideloadly répond que l'identifiant de l'app n'est pas disponible : dans « Advanced options »,
+coche l'option qui change l'identifiant (Bundle ID) puis recommence.
+
+
+TOUS LES 7 JOURS
+----------------
+Au bout de 7 jours, l'app ne s'ouvre plus.
+- Pour la renouveler : rebrancher l'iPhone et refaire l'étape 4 avec le même fichier .ipa. Le code
+  mémorisé, les réglages et la programmation enregistrée dans l'app sont gardés. La programmation
+  du distributeur, elle, est dans le distributeur : elle n'est jamais touchée.
+- Sideloadly sait aussi renouveler tout seul : option « Auto refresh », à condition que le PC soit
+  allumé et sur le même Wi-Fi que l'iPhone.
+- Limites de l'identifiant Apple gratuit : 3 apps installées de cette façon en même temps, et
+  seulement sur tes propres appareils.
+
+
+À VÉRIFIER SUR L'IPHONE
+-----------------------
+Merci de me dire ce qui ne va pas, avec une capture d'écran si possible.
+1) Rechercher → Connecter → code 1234.
+2) Fermer l'app, la rouvrir et se reconnecter : le code ne doit pas être redemandé.
+3) Envoyer une programmation, faire un retour à zéro, une rotation, un remplissage.
+4) Contrôle → Journal des repas.
+5) Le haut et le bas de l'écran (encoche, barre d'accueil) : rien ne doit être coupé.
+6) Éteindre le distributeur pendant que l'app est connectée : l'app doit indiquer la perte de
+   liaison.
+
+
+CONTENU DU DOSSIER
+------------------
+- Sources/ ......................... code iPhone (Swift) :
+  - AppDelegate.swift .............. démarrage ;
+  - WebViewController.swift ........ affichage des écrans ;
+  - AssetSchemeHandler.swift ....... fichiers de l'app ;
+  - BleBridge.swift ................ liaison Bluetooth : mêmes règles et messages qu'Android ;
+  - DevicePickerController.swift ... liste « Recherche du distributeur… ».
+- Support/Info.plist ............... nom « Feeder », autorisation Bluetooth, portrait.
+- Resources/Assets.xcassets ........ icône FEEDER et couleur de démarrage.
+- www/ ............................. les écrans de FEEDER APP v15 (mêmes fichiers qu'Android).
+- project.yml ...................... description du projet Xcode (générée par XcodeGen).
+- codemagic.yaml ................... recette de compilation Codemagic (.ipa non signée).
+
+Plus tard, avec le compte Apple Developer : je modifie codemagic.yaml pour que Codemagic signe
+l'app et l'envoie sur TestFlight, puis l'App Store. Le reste ne change pas.

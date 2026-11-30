@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full bg-[#FAF9F5]">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Feeder App</title>
+  <link rel="stylesheet" href="app.css">
+  <script>window.feederState = { connected: null, pin: '', name: 'Lotus V7 Atelier' };</script>
+  <!-- Couche BLE (client TypeScript + plugin Capacitor) : fichier à placer à côté de index.html -->
+  <script src="lotus-ble.js"></script>
+  <script>
+    window.feederBle = window.LotusBle ? window.LotusBle.createLotusApp() : null;
+  </script>
+  <style>
+    html, body { width:100%; margin:0; padding:0; background-color:#FAF9F5; }
+    body { overscroll-behavior-y:none; -webkit-tap-highlight-color:transparent; font-family:'Plus Jakarta Sans',sans-serif; }
+    .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .material-symbols-outlined { font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24; }
+    ::-webkit-scrollbar { display:none; }
+  </style>
+</head>
+<body class="h-full font-sans antialiased bg-[#FAF9F5] text-[#1C1D1A]">
+
+  <!-- En-tête commun -->
+  <header class="fixed top-0 inset-x-0 z-40 pt-safe bg-[#FAF9F5]/90 backdrop-blur-md border-b border-stone-200/40 max-w-[420px] mx-auto">
+    <div class="h-14 flex items-center justify-center relative">
+      <h1 class="font-bold text-lg text-[#26532b] tracking-tight">Feeder</h1>
+
+    </div>
+  </header>
+
+  <!-- Conteneur principal mobile -->
+  <main class="max-w-[420px] mx-auto min-h-screen relative">
+
+    <!-- ÉCRAN 1 : Connexion (affiché par défaut) -->
+    <section id="screen-1" class="block">
+<!-- Header -->
+
+<!-- Main Content -->
+<div class="flex-1 w-full bg-[#FAF9F5] pt-16 pb-24">
+<!-- Vue Principale Connexion -->
+<div class="flex flex-col w-full max-w-md mx-auto px-5 transition-opacity duration-300" id="connection-view">
+<!-- Bandeau d'erreur rouge vif demandé (bg-red-50 text-red-600 border border-red-200 rounded-xl p-3 flex items-center gap-2) -->
+<div class="hidden mt-3 mb-2 bg-red-50 text-red-600 border border-red-200 rounded-xl p-3 flex items-center justify-between shadow-sm animate-fadeIn" id="error-banner">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-red-600 flex-shrink-0">error</span>
+<span class="text-[13px] font-semibold tracking-tight" id="error-banner-text">Code incorrect. La connexion n'a pas été faite.</span>
+</div>
+<button class="text-red-500 hover:text-red-700 p-0.5 rounded-lg transition-colors" onclick="hideErrorBanner()" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Bandeau de succès vert -->
+<div class="hidden mt-3 mb-2 bg-[#EBF6EC] text-[#26532B] border border-[#91CA96]/40 rounded-xl p-3 flex items-center justify-between shadow-sm animate-fadeIn" id="success-banner">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-[#26532B] flex-shrink-0">check_circle</span>
+<span class="text-[13px] font-semibold tracking-tight" id="success-banner-text">Appairage réussi ! Redirection en cours...</span>
+</div>
+<button class="text-[#26532B]/80 hover:text-[#26532B] p-0.5 rounded-lg transition-colors" onclick="hideSuccessBanner()" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Aucun distributeur connecté : recherche -->
+<section class="w-full flex flex-col items-center text-center mt-6 mb-4" id="search-section">
+<div class="w-20 h-20 rounded-full bg-[#EAEFE8] text-[#8C988D] flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-[40px]">bluetooth_searching</span>
+</div>
+<h2 class="text-[22px] font-bold tracking-tight text-[#1A1C19]">Aucun distributeur connecté</h2>
+<p class="text-[13.5px] text-[#5F665C] mt-2 leading-relaxed max-w-[310px]">Recherchez votre distributeur Lotus V7 à proximité, puis connectez-vous avec son code PIN. Tant qu'aucun appareil n'est connecté, le reste de l'application est verrouillé.</p>
+<div class="w-full mt-6">
+<button class="w-full py-4 px-5 rounded-2xl bg-[#26532B] hover:bg-[#1d4122] text-white font-bold text-[16px] flex items-center justify-center gap-3 shadow-[0_4px_16px_rgba(38,83,43,0.18)] active:scale-[0.99] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" id="scan-btn" onclick="triggerScan()" type="button">
+<svg class="w-6 h-6 transition-transform duration-500" fill="none" id="scan-icon" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24">
+<path d="M5.5 6.5L14.5 15.5L10 20.5V3.5L14.5 8.5L5.5 17.5"></path>
+<path d="M17.5 9a4.2 4.2 0 0 1 0 6"></path>
+<path d="M20.5 6.5a8 8 0 0 1 0 11" stroke-width="2"></path>
+</svg>
+<span class="" id="scan-label">Rechercher des appareils</span>
+</button>
+</div>
+<div class="hidden w-full mt-4" id="found-list"></div>
+<p class="hidden mt-3 text-[12.5px] font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2 leading-snug" id="ble-unavailable">Bluetooth indisponible ici : utilisez l'application Android ou iOS, ou Chrome (Web Bluetooth).</p>
+</section>
+<!-- Distributeur connecté (affiché uniquement une fois authentifié) -->
+<section class="hidden w-full flex flex-col gap-3 mt-3" id="device-section">
+<h2 class="text-[22px] font-bold tracking-tight text-[#1A1C19]">Distributeur connecté</h2>
+<div class="w-full bg-white rounded-3xl p-5 border border-[#EEF0E8] shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col gap-5" id="device-card">
+<div class="flex items-start justify-between">
+<div class="w-12 h-12 rounded-full bg-[#EBF6EC] text-[#26532B] flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px]">potted_plant</span>
+</div>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EBF6EC] border border-[#91CA96]/30 text-[#26532B] text-[12px] font-semibold"><span class="w-2 h-2 rounded-full bg-[#26532B]"></span><span>Connecté</span></div>
+</div>
+<div>
+<h3 class="text-[18px] font-bold text-[#1A1C19] tracking-tight break-words" data-conn-title="device" data-device-name="" id="device-name">Lotus V7</h3>
+<div class="flex items-center gap-2 mt-1.5 text-[13px] text-[#5F665C]">
+<span class="material-symbols-outlined text-[17px] text-[#26532B]">developer_board</span>
+<span class="font-medium">Lotus V7</span>
+<span class="inline-block w-1 h-1 rounded-full bg-[#D5DAD0]"></span>
+<span class="text-[12px]">Horloge synchronisée</span>
+</div>
+</div>
+<button class="w-full py-3.5 px-4 rounded-2xl bg-[#26532B] hover:bg-[#1d4122] text-white text-[15px] font-bold flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(38,83,43,0.18)] active:scale-[0.99] transition-all cursor-pointer" id="open-prog-btn" onclick="navigateToProgrammation()" type="button"><span class="material-symbols-outlined text-[19px]">arrow_forward</span><span>Ouvrir la programmation</span></button>
+<button class="w-full py-2.5 px-4 rounded-2xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 text-[13px] font-semibold flex items-center justify-center gap-2 active:scale-[0.99] transition-all cursor-pointer" id="device-disconnect-btn" onclick="feederAskDisconnect()" type="button"><span class="material-symbols-outlined text-[18px]">link_off</span><span>Déconnecter</span></button>
+</div>
+</section>
+</div>
+</div>
+<!-- MODALE POP-UP CODE PIN (4 chiffres) - Cachée par défaut au chargement -->
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm transition-opacity duration-300 opacity-0 pointer-events-none" id="pin-modal-backdrop" onclick="handleBackdropClick(event)">
+<div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl border border-[#EEF0E8] transform transition-all duration-300 flex flex-col -translate-y-4 scale-95" id="pin-modal-card" onclick="event.stopPropagation()">
+<!-- En-tête de la modale -->
+<div class="flex flex-col items-center text-center">
+<div class="w-12 h-12 rounded-2xl bg-[#EBF6EC] text-[#26532B] flex items-center justify-center mb-3">
+<span class="material-symbols-outlined text-[26px]">lock</span>
+</div>
+<h3 class="text-[19px] font-bold text-[#1A1C19] tracking-tight">Code de sécurité requis</h3>
+<p class="text-[13px] text-[#5F665C] mt-1.5 leading-relaxed px-1">
+          Entrez le mot de passe à 4 chiffres pour vous connecter au distributeur <span class="font-semibold text-[#1A1C19]" id="modal-device-name">Lotus V7</span>.
+        </p>
+
+</div>
+<!-- 4 Champs d'affichage du Code PIN -->
+<div class="flex items-center justify-center gap-3 my-4">
+<div class="w-12 h-14 rounded-2xl border-2 flex items-center justify-center text-[24px] font-bold transition-all bg-[#FAF9F5] border-[#EEF0E8]" id="pin-slot-0"></div>
+<div class="w-12 h-14 rounded-2xl border-2 flex items-center justify-center text-[24px] font-bold transition-all bg-[#FAF9F5] border-[#EEF0E8]" id="pin-slot-1"></div>
+<div class="w-12 h-14 rounded-2xl border-2 flex items-center justify-center text-[24px] font-bold transition-all bg-[#FAF9F5] border-[#EEF0E8]" id="pin-slot-2"></div>
+<div class="w-12 h-14 rounded-2xl border-2 flex items-center justify-center text-[24px] font-bold transition-all bg-[#FAF9F5] border-[#EEF0E8]" id="pin-slot-3"></div>
+</div>
+<!-- Pavé numérique tactile -->
+<div class="grid grid-cols-3 gap-2 w-full max-w-[270px] mx-auto mb-5">
+<button class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-[#1A1C19] text-[17px] font-bold flex items-center justify-center transition-colors" onclick="appendDigit('1')" type="button">1</button>
+<button class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-[#1A1C19] text-[17px] font-bold flex items-center justify-center transition-colors" onclick="appendDigit('2')" type="button">2</button>
+<button class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-[#1A1C19] text-[17px] font-bold flex items-center justify-center transition-colors" onclick="appendDigit('3')" type="button">3</button>
+<button class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-[#1A1C19] text-[17px] font-bold flex items-center justify-center transition-colors" onclick="appendDigit('4')" type="button">4</button>
+<button class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-[#1A1C19] text-[17px] font-bold flex items-center justify-center transition-colors" onclick="appendDigit('5')" type="button">5</button>
+<button class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-[#1A1C19] text-[17px] font-bold flex items-center justify-center transition-colors" onclick="appendDigit('6')" type="button">6</button>
+<button class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-[#1A1C19] text-[17px] font-bold flex items-center justify-center transition-colors" onclick="appendDigit('7')" type="button">7</button>
+<button class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-[#1A1C19] text-[17px] font-bold flex items-center justify-center transition-colors" onclick="appendDigit('8')" type="button">8</button>
+<button class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-[#1A1C19] text-[17px] font-bold flex items-center justify-center transition-colors" onclick="appendDigit('9')" type="button">9</button>
+<button class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-[#5F665C] text-[14px] font-semibold flex items-center justify-center transition-colors" onclick="clearPin()" type="button">C</button>
+<button class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-[#1A1C19] text-[17px] font-bold flex items-center justify-center transition-colors" onclick="appendDigit('0')" type="button">0</button>
+<button class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-[#1A1C19] flex items-center justify-center transition-colors" onclick="backspaceDigit()" type="button">
+<span class="material-symbols-outlined text-[19px]">backspace</span>
+</button>
+</div>
+<!-- Actions Annuler / Valider -->
+<div class="flex items-center gap-3">
+<button class="flex-1 py-3 px-4 rounded-xl border border-[#EEF0E8] bg-[#FAF9F5] hover:bg-[#EEF0E8] text-[#5F665C] font-semibold text-[14px] active:scale-95 transition-all text-center cursor-pointer" onclick="closePinModal()" type="button">
+          Annuler
+        </button>
+<button class="flex-1 py-3 px-4 rounded-xl font-bold text-[14px] flex items-center justify-center gap-1.5 transition-all bg-[#26532B] text-white opacity-40 cursor-not-allowed" disabled="" id="validate-pin-btn" onclick="submitPinValidation()" type="button">
+<span class="">Valider</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Barre de navigation inférieure fixe à 4 onglets -->
+
+<script>
+    let currentPin = '';
+    let targetDeviceName = 'Lotus V7';
+    let bannerTimer = null;
+
+    // Navigation sécurisée vers l'écran de programmation
+    function navigateToProgrammation() {
+      showScreen('screen-3');
+    }
+
+    function handleDirectProgClick(event) {
+      if (event) {
+        event.preventDefault();
+      }
+      navigateToProgrammation();
+    }
+
+    // Recherche : sélecteur d'appareils (scan filtré sur le service du Lotus V7), puis connexion à l'appareil choisi
+    function triggerScan() {
+      const icon = document.getElementById('scan-icon');
+      const label = document.getElementById('scan-label');
+      if (icon) icon.classList.add('rotate-180');
+      if (label) label.textContent = 'Recherche en cours...';
+      return feederScan().then(function() {
+        if (icon) icon.classList.remove('rotate-180');
+        if (label) label.textContent = 'Rechercher des appareils';
+      });
+    }
+
+    // Gestion des bandeaux de notification
+    function showErrorBanner(msg) {
+      hideSuccessBanner();
+      const banner = document.getElementById('error-banner');
+      const text = document.getElementById('error-banner-text');
+      if (text && msg) text.innerText = msg;
+      if (banner) {
+        banner.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (bannerTimer) clearTimeout(bannerTimer);
+        bannerTimer = setTimeout(hideErrorBanner, 5000);
+      }
+    }
+
+    function hideErrorBanner() {
+      const banner = document.getElementById('error-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    function showSuccessBanner(msg) {
+      hideErrorBanner();
+      const banner = document.getElementById('success-banner');
+      const text = document.getElementById('success-banner-text');
+      if (text && msg) text.innerText = msg;
+      if (banner) {
+        banner.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function hideSuccessBanner() {
+      const banner = document.getElementById('success-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    // ---------- Appareil de confiance ----------
+    // Après une authentification réussie (PIN 0x04 → 0x22, ou 0x10 envoyé par l'ESP32 qui reconnaît ce téléphone),
+    // l'adresse BLE (trustedAddr) et le nom sont mémorisés. Elle est relue AVANT chaque scan pour signaler l'appareil de confiance ; la connexion n'est jamais lancée sans clic sur « Connecter ».
+    const FEEDER_DEVICE_KEY = 'trustedAddr';          // { deviceId: adresse MAC/BLE, name }
+    let feederPendingDevice = null;                 // appareil en cours de connexion { deviceId, name }
+    function feederLoadDevice() {
+      try { const v = JSON.parse(localStorage.getItem(FEEDER_DEVICE_KEY) || 'null'); return v && v.deviceId ? v : null; } catch (_) { return null; }
+    }
+    function feederSaveDevice(d) {
+      try { localStorage.setItem(FEEDER_DEVICE_KEY, JSON.stringify({ deviceId: d.deviceId, name: d.name || '' })); } catch (_) {}
+    }
+    function feederForgetDevice() {
+      try { localStorage.removeItem(FEEDER_DEVICE_KEY); } catch (_) {}
+    }
+    function feederApplyDeviceName(name) {
+      if (!name) return;
+      feederState.name = name;
+      document.querySelectorAll('[data-device-name]').forEach(function(el) { el.textContent = name; });
+    }
+    // Appelée une seule fois par connexion, que l'authentification vienne du PIN (0x22) ou de l'appareil de confiance (0x31)
+    function feederOnAuthenticated(dev, auto) {
+      if (feederState.connected) return;
+      if (dev && dev.name) feederApplyDeviceName(dev.name);
+      if (dev && dev.deviceId) feederSaveDevice({ deviceId: dev.deviceId, name: dev.name || feederState.name });
+      closePinModal();
+      clearPin();
+      feederSetConnected('device');             // le distributeur apparaît sur cet écran, le reste de l'app se déverrouille
+      if (typeof feederApplyName === 'function') feederApplyName();
+      showSuccessBanner('Connexion à ' + feederState.name + ' établie' + (auto ? ' (appareil de confiance).' : '.'));
+      setTimeout(hideSuccessBanner, 4000);
+    }
+
+    // Connexion BLE : sélecteur d'appareil (FFE0) + liaison GATT, puis authentification (appareil de confiance 0x10, sinon saisie du PIN)
+    let bleBusy = false;
+    let pinBusy = false;
+    // ---------- 1) SCAN : trustedAddr est lu AVANT le scan ; l'appareil trouvé est AFFICHÉ avec un bouton « Connecter » ----------
+    async function feederScan() {
+      if (bleBusy || feederState.connected) return;       // un seul distributeur à la fois : déconnectez-vous d'abord
+      bleBusy = true;
+      try {
+        const app = window.feederBle;
+        if (!app) throw new Error("lotus-ble.js introuvable : placez-le à côté de index.html.");
+        const trusted = feederLoadDevice();                // vérification préalable : adresse approuvée mémorisée ?
+        feederHideFound();
+        const dev = await app.pick();                       // scan BLE (service FFE0) : aucune connexion à ce stade
+        feederShowFound(dev, !!trusted && trusted.deviceId === dev.deviceId);
+      } catch (e) {
+        const msg = window.feederBle ? window.feederBle.errorMessage(e) : e.message;
+        if (!/annulée/i.test(msg)) showErrorBanner(msg);
+      } finally {
+        bleBusy = false;
+      }
+    }
+    function feederHideFound() {
+      const box = document.getElementById('found-list');
+      if (box) { box.innerHTML = ''; box.classList.add('hidden'); }
+    }
+    function feederShowFound(dev, isTrusted) {
+      const box = document.getElementById('found-list');
+      box.innerHTML = '';
+      const card = document.createElement('div');
+      card.className = 'w-full bg-white rounded-3xl p-4 border border-[#EEF0E8] flex items-center gap-3';
+      const info = document.createElement('div');
+      info.className = 'min-w-0 flex-1';
+      info.style.textAlign = 'left';
+      const nm = document.createElement('p');
+      nm.className = 'text-[15px] font-bold text-[#1A1C19] truncate';
+      nm.textContent = dev.name || 'Lotus V7';
+      const ad = document.createElement('p');
+      ad.className = 'text-[12px] text-[#556056] truncate';
+      ad.textContent = dev.deviceId || '';
+      info.appendChild(nm); info.appendChild(ad);
+      if (isTrusted) {
+        const tag = document.createElement('span');
+        tag.className = 'inline-flex items-center gap-1.5 px-3 py-1 mt-1.5 rounded-full bg-[#EBF6EC] border border-[#91CA96]/30 text-[#26532B] text-[12px] font-semibold';
+        tag.textContent = 'Appareil de confiance';
+        info.appendChild(tag);
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'found-connect';
+      btn.className = 'py-2.5 px-4 rounded-xl bg-[#26532B] hover:bg-[#1d4122] text-white font-bold text-[14px] flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed';
+      btn.textContent = 'Connecter';
+      btn.addEventListener('click', function () { feederConnectDevice(dev, btn); });
+      card.appendChild(info); card.appendChild(btn);
+      box.appendChild(card);
+      box.classList.remove('hidden');
+    }
+
+    // ---------- 2) CONNEXION : uniquement au clic sur « Connecter » ----------
+    // 0x31 reçue juste après la liaison = l'ESP32 reconnaît ce téléphone : écran principal, sans PIN.
+    // Sinon : saisie du PIN → 0x04 + PIN → 0x22 → l'appareil est enregistré comme de confiance.
+    async function feederConnectDevice(dev, btn) {
+      if (bleBusy || feederState.connected) return;
+      bleBusy = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Connexion…'; }
+      try {
+        const app = window.feederBle;
+        await app.connectTo(dev);
+        feederPendingDevice = dev;
+        feederApplyDeviceName(dev.name);
+        if (await app.client.autoLogin()) { feederOnAuthenticated(dev, true); return; }
+        openPinModalUi(dev.name || 'Lotus V7');
+      } catch (e) {
+        try { await window.feederBle.client.disconnect(); } catch (_) {}
+        showErrorBanner(window.feederBle.errorMessage(e));
+      } finally {
+        bleBusy = false;
+        if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = 'Connecter'; }
+      }
+    }
+
+    // Ouverture et fermeture de la modale
+    function openPinModalUi(deviceName) {
+      targetDeviceName = deviceName || 'Lotus V7';
+      const targetLabel = document.getElementById('modal-device-name');
+      if (targetLabel) targetLabel.innerText = targetDeviceName;
+
+      clearPin();
+      hideErrorBanner();
+
+      const backdrop = document.getElementById('pin-modal-backdrop');
+      const card = document.getElementById('pin-modal-card');
+      if (backdrop && card) {
+        backdrop.classList.remove('pointer-events-none', 'opacity-0');
+        backdrop.classList.add('opacity-100');
+        card.classList.remove('scale-95');
+        card.classList.add('scale-100');
+      }
+    }
+
+    function closePinModal() {
+      const backdrop = document.getElementById('pin-modal-backdrop');
+      const card = document.getElementById('pin-modal-card');
+      if (backdrop && card) {
+        card.classList.remove('scale-100');
+        card.classList.add('scale-95');
+        backdrop.classList.remove('opacity-100');
+        backdrop.classList.add('opacity-0', 'pointer-events-none');
+      }
+      clearPin();
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target.id === 'pin-modal-backdrop') {
+        closePinModal();
+      }
+    }
+
+    // Saisie PIN
+    function appendDigit(digit) {
+      if (currentPin.length < 4) {
+        currentPin += digit;
+        updatePinDisplay();
+      }
+    }
+
+    function backspaceDigit() {
+      if (currentPin.length > 0) {
+        currentPin = currentPin.slice(0, -1);
+        updatePinDisplay();
+      }
+    }
+
+    function clearPin() {
+      currentPin = '';
+      updatePinDisplay();
+    }
+
+    function updatePinDisplay() {
+      for (let i = 0; i < 4; i++) {
+        const slot = document.getElementById('pin-slot-' + i);
+        if (slot) {
+          if (i < currentPin.length) {
+            slot.innerText = '•';
+            slot.classList.remove('bg-[#FAF9F5]', 'border-[#EEF0E8]');
+            slot.classList.add('bg-[#EBF6EC]', 'border-[#91CA96]', 'text-[#26532B]');
+          } else {
+            slot.innerText = '';
+            slot.classList.remove('bg-[#EBF6EC]', 'border-[#91CA96]', 'text-[#26532B]');
+            slot.classList.add('bg-[#FAF9F5]', 'border-[#EEF0E8]');
+          }
+        }
+      }
+
+      const btn = document.getElementById('validate-pin-btn');
+      if (btn) {
+        if (currentPin.length === 4) {
+          btn.disabled = false;
+          btn.classList.remove('opacity-40', 'cursor-not-allowed');
+          btn.classList.add('hover:bg-[#1d4122]', 'shadow-md', 'active:scale-95', 'cursor-pointer');
+        } else {
+          btn.disabled = true;
+          btn.classList.add('opacity-40', 'cursor-not-allowed');
+          btn.classList.remove('hover:bg-[#1d4122]', 'shadow-md', 'active:scale-95', 'cursor-pointer');
+        }
+      }
+    }
+
+    // Validation du PIN par le distributeur : AUTH_PIN (0x04) → 0x22 → synchro horloge 0x80 (automatique), ou 0x23.
+    async function submitPinValidation() {
+      if (pinBusy) return;
+      pinBusy = true;
+      const codeEntered = currentPin;
+      try {
+        await window.feederBle.login(codeEntered);
+      } catch (e) {
+        closePinModal();
+        clearPin();
+        try { await window.feederBle.client.disconnect(); } catch (_) {}
+        var lockMsg = window.feederPlus && window.feederPlus.pinLockMessage();   // v15 : 5 codes faux → essais bloqués
+        showErrorBanner(e && e.code === 'AUTH_FAILED' ? (lockMsg || "Code incorrect. La connexion n'a pas été faite.") : window.feederBle.errorMessage(e));
+        pinBusy = false;
+        return;
+      }
+      feederState.pin = codeEntered;            // mémorisé pour la session (changement de PIN)
+      feederOnAuthenticated(feederPendingDevice, false);   // mémorise aussi l'adresse + le nom de l'appareil
+      pinBusy = false;
+    }
+  </script>
+<script>
+(function() {
+  function resetModalState() {
+    if (typeof closePinModal === 'function') {
+      closePinModal();
+    }
+    if (typeof clearPin === 'function') {
+      clearPin();
+    }
+    const backdrop = document.getElementById('pin-modal-backdrop');
+    const card = document.getElementById('pin-modal-card');
+    if (backdrop) {
+      backdrop.classList.add('opacity-0', 'pointer-events-none');
+      backdrop.classList.remove('opacity-100');
+    }
+    if (card) {
+      card.classList.add('scale-95');
+      card.classList.remove('scale-100');
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', resetModalState);
+  window.addEventListener('pageshow', resetModalState);
+})();
+</script>
+    </section>
+
+    <!-- ÉCRAN 2 : Remplissage -->
+    <section id="screen-2" class="hidden" inert="">
+<div class="flex flex-col relative w-full pt-16 pb-24 bg-[#fafaf5] min-h-screen px-6"><div class="flex flex-col w-full pb-6 pt-4"><!-- Header Contextuel --><div class="flex flex-col mb-6"><h1 class="text-2xl font-bold text-[#111827] tracking-tight font-headline-lg mb-1.5">Remplissage</h1><div class="flex items-center gap-1.5"><span data-conn-dot class="w-2 h-2 rounded-full bg-red-500 inline-block"></span><span data-conn-text class="text-xs font-semibold text-red-600">Déconnecté</span></div></div><!-- Espace Minimal & Zen d'Attente --><div class="flex flex-col gap-5 w-full"><div class="bg-surface-container-lowest rounded-3xl p-5 shadow-sm border border-stone-200/60 relative overflow-hidden"><div class="flex items-center justify-between mb-4"><div id="step-badge-container" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container/40 border border-stone-200/50 text-[#26532b] text-xs font-medium tracking-tight shadow-sm"><span id="step-badge-icon" class="material-symbols-outlined text-[15px] text-[#26532b]">sync</span><span id="refill-step-badge" class="truncate max-w-[210px]">Prêt : retour à zéro</span></div><span class="text-xs font-medium text-stone-500 flex items-center gap-1"><span class="material-symbols-outlined text-[14px] text-emerald-600">verified</span>Lotus V7</span></div><div class="relative flex items-center justify-center py-2"><svg class="w-64 h-64 -rotate-90 filter drop-shadow-sm" viewBox="0 0 240 240"><circle cx="120" cy="120" r="88" fill="none" stroke="#f4f4ef" stroke-width="32"></circle><circle id="slot-1" cx="120" cy="120" r="88" fill="none" stroke="#e5e7eb" stroke-width="28" stroke-linecap="round" stroke-dasharray="48 504.8" stroke-dashoffset="-14" class="transition-all duration-500 cursor-pointer"></circle><circle id="slot-2" cx="120" cy="120" r="88" fill="none" stroke="#e5e7eb" stroke-width="28" stroke-linecap="round" stroke-dasharray="48 504.8" stroke-dashoffset="-93" class="transition-all duration-500 cursor-pointer"></circle><circle id="slot-3" cx="120" cy="120" r="88" fill="none" stroke="#e5e7eb" stroke-width="28" stroke-linecap="round" stroke-dasharray="48 504.8" stroke-dashoffset="-172" class="transition-all duration-500 cursor-pointer"></circle><circle id="slot-4" cx="120" cy="120" r="88" fill="none" stroke="#e5e7eb" stroke-width="28" stroke-linecap="round" stroke-dasharray="48 504.8" stroke-dashoffset="-251" class="transition-all duration-500 cursor-pointer"></circle><circle id="slot-5" cx="120" cy="120" r="88" fill="none" stroke="#e5e7eb" stroke-width="28" stroke-linecap="round" stroke-dasharray="48 504.8" stroke-dashoffset="-330" class="transition-all duration-500 cursor-pointer"></circle><circle id="slot-6" cx="120" cy="120" r="88" fill="none" stroke="#e5e7eb" stroke-width="28" stroke-linecap="round" stroke-dasharray="48 504.8" stroke-dashoffset="-409" class="transition-all duration-500 cursor-pointer"></circle><circle id="slot-7" cx="120" cy="120" r="88" fill="none" stroke="#e5e7eb" stroke-width="28" stroke-linecap="round" stroke-dasharray="48 504.8" stroke-dashoffset="-488" class="transition-all duration-500 cursor-pointer"></circle></svg><div class="absolute w-28 h-28 rounded-full bg-surface-container-lowest shadow-md flex flex-col items-center justify-center p-2 border border-stone-200/50 text-center"><span id="count-ratio" class="text-2xl font-bold text-[#111827] tracking-tight">0/7</span><span id="count-label" class="text-[11px] font-medium text-stone-500 leading-tight mt-0.5">En attente RAZ</span></div></div><div class="flex flex-col gap-2.5 mt-2"><button id="btn-refill-action" class="w-full py-3.5 px-4 rounded-2xl bg-[#26532b] hover:bg-[#1e4422] active:scale-[0.98] text-white font-semibold text-[15px] flex items-center justify-center gap-2 shadow-md transition-all"><span class="material-symbols-outlined text-[19px]">restart_alt</span><span id="btn-label" class="">Démarrer la recharge (Retour à zéro)</span></button></div></div><div class="bg-surface-container-low rounded-2xl p-4 border border-stone-200/40"><div class="flex items-center gap-2 mb-2"><span class="material-symbols-outlined text-[17px] text-[#26532b]">info</span><span class="text-xs font-bold text-[#111827] uppercase tracking-wide">Protocole de recharge sécurisé</span></div><ol class="text-xs text-stone-600 space-y-1.5 pl-1.5 leading-relaxed"><li class="flex items-start gap-2"><span class="font-bold text-[#26532b]">1.</span><span class="">Retour à zéro automatique pour aligner la trappe.</span></li><li class="flex items-start gap-2"><span class="font-bold text-[#26532b]">2.</span><span class="">Remplir le compartiment actif avec la dose souhaité.</span></li><li class="flex items-start gap-2"><span class="font-bold text-[#26532b]">3.</span><span class="">Appuyer pour verrouiller et faire pivoter le barillet.</span></li></ol></div></div></div></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script class="">(function initRefillController(){let step=0;const total=7;const btnAction=document.getElementById('btn-refill-action');const btnLabel=document.getElementById('btn-label');const btnReset=document.getElementById('btn-reset-manual');const badge=document.getElementById('refill-step-badge');const countRatio=document.getElementById('count-ratio');const countLabel=document.getElementById('count-label');function resetAll(){step=0;for(let i=1;i<=total;i++){const slot=document.getElementById('slot-'+i);const num=document.getElementById('num-'+i);if(slot){slot.setAttribute('stroke','#e5e7eb');slot.classList.remove('stroke-[#26532b]');}if(num){num.className='absolute text-[12px] font-bold text-stone-500 transition-colors';if(i===1)num.style.cssText='top:18px;left:138px;';if(i===2)num.style.cssText='top:58px;left:202px;';if(i===3)num.style.cssText='top:140px;left:206px;';if(i===4)num.style.cssText='top:204px;left:142px;';if(i===5)num.style.cssText='top:204px;left:84px;';if(i===6)num.style.cssText='top:140px;left:22px;';if(i===7)num.style.cssText='top:58px;left:26px;';}}badge.innerHTML='<span class="material-symbols-outlined text-[15px]">sync</span><span>Étape 0/7 : Prêt pour calibration</span>';countRatio.textContent='0/7';countLabel.textContent='En attente RAZ';btnAction.className='w-full py-3.5 px-4 rounded-2xl bg-[#26532b] hover:bg-[#1e4422] active:scale-[0.98] text-white font-semibold text-[15px] flex items-center justify-center gap-2 shadow-md transition-all';btnAction.innerHTML='<span class="material-symbols-outlined text-[19px]">restart_alt</span><span id="btn-label">Démarrer la recharge (Retour à zéro)</span>';}function advance(){if(step===0){step=1;badge.innerHTML='<span class="material-symbols-outlined text-[15px] text-emerald-600">play_arrow</span><span>Case 1 alignée — Remplissage</span>';countRatio.textContent='0/7';countLabel.textContent='Remplir Case 1';const slot1=document.getElementById('slot-1');if(slot1)slot1.setAttribute('stroke','#bcf0ba');btnAction.innerHTML='<span class="material-symbols-outlined text-[19px]">arrow_forward</span><span id="btn-label">Remplir et avancer : Case 1</span>';return;}if(step>=1&&step<=total){const currentSlot=document.getElementById('slot-'+step);const currentNum=document.getElementById('num-'+step);if(currentSlot){currentSlot.setAttribute('stroke','#26532b');}if(currentNum){currentNum.classList.remove('text-stone-500');currentNum.classList.add('text-emerald-700','scale-110');}countRatio.textContent=step+'/7';if(step<total){const next=step+1;const nextSlot=document.getElementById('slot-'+next);if(nextSlot)nextSlot.setAttribute('stroke','#bcf0ba');badge.innerHTML='<span class="material-symbols-outlined text-[15px] text-emerald-600">check_circle</span><span>Case '+step+' validée → Tourner vers Case '+next+'</span>';countLabel.textContent='Remplir Case '+next;btnAction.innerHTML='<span class="material-symbols-outlined text-[19px]">arrow_forward</span><span id="btn-label">Remplir et avancer : Case '+next+'</span>';step++;}else{step=8;badge.innerHTML='<span class="material-symbols-outlined text-[15px] text-emerald-600">verified</span><span>Carrousel 100% plein (7/7)</span>';countRatio.textContent='7/7';countLabel.textContent='Complet & Prêt';btnAction.className='w-full py-3.5 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white font-semibold text-[15px] flex items-center justify-center gap-2 shadow-md transition-all';btnAction.innerHTML='<span class="material-symbols-outlined text-[19px]">check</span><span id="btn-label">Terminer et verrouiller la trappe</span>';}}else if(step===8){resetAll();}}if(btnAction)btnAction.onclick=advance;if(btnReset)btnReset.onclick=resetAll;})();</script>
+
+<div id="raz-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-opacity duration-300 opacity-0 pointer-events-none"><div class="bg-surface-container-lowest max-w-sm w-full rounded-3xl p-6 shadow-2xl border border-stone-200/80 flex flex-col items-center text-center transform transition-transform duration-300 scale-95" id="raz-modal-card"><div id="raz-modal-spinner" class="w-16 h-16 rounded-full border-4 border-emerald-100 border-t-[#26532b] animate-spin mb-4 hidden"></div><div id="raz-modal-success-icon" class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mb-4"><span class="material-symbols-outlined text-3xl font-bold">check</span></div><h2 id="raz-modal-title" class="text-lg font-bold text-[#111827] tracking-tight mb-2">RAZ confirmé ✓</h2><p id="raz-modal-desc" class="text-xs text-stone-600 leading-relaxed mb-4">Alignement mécanique terminé. Le barillet est positionné sur la case 1.</p><div id="raz-modal-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary-container/40 text-primary-container text-xs font-semibold"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span id="raz-status-text" class="">Prêt pour le remplissage</span></div><button type="button" id="raz-abort" class="hidden mt-4 w-full py-2.5 px-4 rounded-xl border border-red-200 bg-red-50 text-red-600 font-semibold text-[13px] flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-[16px]">stop_circle</span><span id="raz-abort-label">Arrêter le retour à zéro</span></button></div></div><script>(function initRazWorkflow(){const btnAction=document.getElementById('btn-refill-action');const modal=document.getElementById('raz-modal');const modalCard=document.getElementById('raz-modal-card');const spinner=document.getElementById('raz-modal-spinner');const successIcon=document.getElementById('raz-modal-success-icon');const title=document.getElementById('raz-modal-title');const desc=document.getElementById('raz-modal-desc');const statusText=document.getElementById('raz-status-text');const badge=document.getElementById('refill-step-badge');const countRatio=document.getElementById('count-ratio');const countLabel=document.getElementById('count-label');const slot1=document.getElementById('slot-1');if(!btnAction||!modal)return;function showModal(){modal.classList.remove('opacity-0','pointer-events-none');modalCard.classList.remove('scale-95');modalCard.classList.add('scale-100');spinner.classList.remove('hidden');successIcon.classList.add('hidden');title.textContent='Retour à zéro en cours...';desc.textContent="Veuillez patienter (environ 2 à 3 minutes) : le carrousel cherche son logement de repère grâce au verrou, fait un tour complet pour mesurer les 8 logements, puis se place sur la case 1. Ne pas éteindre le distributeur.";statusText.textContent='Attente du signal Lotus V7...';var app=window.feederBle;var abortBtn=document.getElementById('raz-abort'),abortLbl=document.getElementById('raz-abort-label');if(abortBtn){abortBtn.classList.remove('hidden');abortBtn.disabled=false;abortLbl.textContent='Arrêter le retour à zéro';abortBtn.onclick=function(){abortBtn.disabled=true;abortLbl.textContent='Arrêt en cours…';app.client.abortHome().catch(function(e){abortBtn.disabled=false;abortLbl.textContent='Arrêter le retour à zéro';});};}var hideAbort=function(){if(abortBtn)abortBtn.classList.add('hidden');};var ok=function(){hideAbort();spinner.classList.add('hidden');successIcon.classList.remove('hidden');title.textContent='RAZ confirmé ✓';desc.textContent='Repère trouvé par le capteur : le barillet est positionné sur la case 1 et la jauge est remise à 7 repas.';statusText.textContent='Prêt pour le remplissage';setTimeout(function(){modal.classList.add('opacity-0','pointer-events-none');modalCard.classList.remove('scale-100');modalCard.classList.add('scale-95');if(badge)badge.innerHTML='<span class="material-symbols-outlined text-[15px] text-emerald-600">play_arrow</span><span>Case 1 alignée — Remplissage</span>';if(countRatio)countRatio.textContent='0/7';if(countLabel)countLabel.textContent='Remplir Case 1';if(slot1)slot1.setAttribute('stroke','#bcf0ba');btnAction.innerHTML='<span class="material-symbols-outlined text-[19px]">arrow_forward</span><span id="btn-label">Remplir et avancer : Case 1</span>';window.__refillSync&&window.__refillSync();},1000);};var ko=function(e){hideAbort();spinner.classList.add('hidden');var lf=app.client.lastFail,stopped=lf&&lf.code===10&&Date.now()-lf.at<10000;title.textContent=stopped?'Retour à zéro arrêté':'Échec du retour à zéro';desc.textContent=stopped?'Le carrousel s\'est arrêté où il était, trappe et verrou fermés. Relancez le retour à zéro avant de recharger.':app.errorMessage(e);statusText.textContent='Retour à zéro non confirmé';setTimeout(function(){modal.classList.add('opacity-0','pointer-events-none');modalCard.classList.remove('scale-100');modalCard.classList.add('scale-95');},6000);};var B=window.LotusBle;var acts=document.getElementById('raz-modal-actions');if(acts)acts.remove();var close=function(){modal.classList.add('opacity-0','pointer-events-none');modalCard.classList.remove('scale-100');modalCard.classList.add('scale-95');var a=document.getElementById('raz-modal-actions');if(a)a.remove();};var askCancel=function(cells){hideAbort();spinner.classList.add('hidden');title.textContent='Programmation en cours';desc.textContent='Le distributeur a une programmation active ('+cells.length+' repas). Pour ne pas décaler les repas, la recharge est bloquée tant qu\'elle est active. Pour recharger, annulez-la : le carrousel fera son retour à zéro, puis vous enverrez une nouvelle programmation.';statusText.textContent='En attente de votre choix';var box=document.createElement('div');box.id='raz-modal-actions';box.className='w-full flex flex-col gap-2 mt-4';box.innerHTML='<button type="button" id="raz-cancel-prog" class="w-full py-3 px-4 rounded-xl bg-[#26532B] text-white font-bold text-[14px] active:scale-95 transition-all">Annuler la programmation et recharger</button><button type="button" id="raz-keep-prog" class="w-full py-2.5 px-4 rounded-xl bg-stone-100 text-stone-700 font-semibold text-[13px]">Garder la programmation</button>';modalCard.appendChild(box);document.getElementById('raz-keep-prog').onclick=close;document.getElementById('raz-cancel-prog').onclick=function(){box.remove();if(abortBtn){abortBtn.classList.remove('hidden');abortBtn.disabled=false;abortLbl.textContent='Arrêter le retour à zéro';}spinner.classList.remove('hidden');title.textContent='Retour à zéro en cours...';desc.textContent='Programmation annulée. Le carrousel cherche son logement de repère grâce au verrou, fait un tour complet pour mesurer les 8 logements (environ 2 à 3 minutes), puis se place sur la case 1.';statusText.textContent='Attente du signal Lotus V7...';app.client.cancelProgram().then(function(){return app.client.setHome();}).then(ok,ko);};};app.client.readProgram().then(function(cells){if(B&&B.hasActiveProgram(cells))askCancel(cells);else app.client.setHome().then(ok,ko);},function(){app.client.setHome().then(ok,ko);});}btnAction.addEventListener('click',function(e){const label=document.getElementById('btn-label');if(label&&label.textContent.includes('Démarrer')){e.stopImmediatePropagation();showModal();}},true);})();</script>
+
+<script>(function initRefillMotion(){
+  // Après le homing (0x09 → 0x28), chaque « Remplir et avancer : Case N » (N = 1..6) envoie 0x02 (avance d'une case) et attend 0x27 :
+  // 6 mouvements successifs pour remplir les 7 cases. À la case 7, aucun mouvement.
+  // « Terminer et verrouiller la trappe » : une dernière avance (0x02) amène la position vide (8e) ; dès le premier repas,
+  // le carrousel amène la case 1 et ses insectes tombent.
+  var btn = document.getElementById('btn-refill-action');
+  if (!btn) return;
+  var pass = false;
+  // Fin du homing : l'affichage montre déjà « Case 1 » ; on synchronise l'étape interne du contrôleur (0 → 1) SANS mouvement.
+  window.__refillSync = function () { pass = true; btn.click(); };
+  btn.addEventListener('click', function (e) {
+    if (pass) { pass = false; return; }
+    var label = document.getElementById('btn-label');
+    if (label && /Terminer et verrouiller/.test(label.textContent)) {
+      e.stopImmediatePropagation();
+      var appT = window.feederBle;
+      if (!appT || appT.client.state !== 'authenticated') { if (window.feederToast) window.feederToast('Non connecté', 'Connectez-vous au distributeur pour terminer la recharge.', 'bluetooth_disabled', false); return; }
+      var savedT = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="material-symbols-outlined text-[19px] animate-spin">autorenew</span><span>Rotation vers la position vide (8e)…</span>';
+      appT.client.stepManual(false).then(function () {          // remplissage : sans vibrations (V3.21)
+        btn.disabled = false; pass = true; btn.click();       // 0x27 reçu : recharge terminée
+        if (window.feederToast) window.feederToast('Recharge terminée', 'La position vide est en place : dès le premier repas, la case 1 tombera.', 'check_circle', false);
+      }, function (err) {
+        btn.disabled = false; btn.innerHTML = savedT;
+        if (window.feederToast) window.feederToast('Rotation impossible', appT.errorMessage(err), 'error', false);
+      });
+      return;
+    }
+    var m = /Remplir et avancer : Case (\d)/.exec(label ? label.textContent : '');
+    if (!m || +m[1] >= 7) return;
+    e.stopImmediatePropagation();
+    var app = window.feederBle;
+    if (!app || app.client.state !== 'authenticated') { if (window.feederToast) window.feederToast('Non connecté', 'Connectez-vous au distributeur pour faire tourner le carrousel.', 'bluetooth_disabled', false); return; }
+    var saved = btn.innerHTML, n = +m[1];
+    btn.disabled = true;
+    btn.innerHTML = '<span class="material-symbols-outlined text-[19px] animate-spin">autorenew</span><span>Rotation vers la case ' + (n + 1) + '…</span>';
+    app.client.stepManual(false).then(function () {             // remplissage : sans vibrations (V3.21)
+      btn.disabled = false; pass = true; btn.click();          // 0x27 reçu : l'affichage passe à la case suivante
+    }, function (err) {
+      btn.disabled = false; btn.innerHTML = saved;
+      if (window.feederToast) window.feederToast('Rotation impossible', app.errorMessage(err), 'error', false);
+    });
+  }, true);
+})();</script>
+    </section>
+
+    <!-- ÉCRAN 3 : Programmation -->
+    <section id="screen-3" class="hidden" inert="">
+<div class="flex-1 w-full bg-[#FAF9F5] pt-16 pb-24"><div class="flex flex-col w-full pt-3 pb-8 space-y-4 px-4 sm:px-5 max-w-[440px] mx-auto"><!-- Device Title & Status Header -->
+<section class="flex items-start justify-between pt-1 pb-1"><div><h1 class="text-[26px] font-extrabold text-[#1A1C19] leading-tight tracking-tight break-words" data-device-name>Lotus V7 Atelier</h1><div class="flex items-center gap-1.5 mt-0.5" id="prog-status"><span data-conn-dot class="w-2 h-2 rounded-full bg-red-500 inline-block"></span><span data-conn-text class="text-xs font-semibold text-red-600">Déconnecté</span></div></div><div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EAF1EA] text-[#26532B] font-bold text-xs tracking-tight transition-all shadow-sm" id="quota-badge"><span class="material-symbols-outlined text-[15px]">inventory_2</span><span class="" id="quota-text">6 / 7 cases réservées</span></div></section>
+<!-- Frequency & Meal Hours Settings Card -->
+<div class="bg-white rounded-2xl p-4 border border-[#ECEEE4] shadow-[0_2px_8px_rgba(38,83,43,0.03)] space-y-4"><div><div class="flex items-center justify-between mb-2"><label class="text-[11px] font-bold tracking-wider uppercase text-[#556056] flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-[#26532B]">tune</span> CADENCE QUOTIDIENNE</label></div><div class="grid grid-cols-2 p-1 bg-[#F4F4EF] rounded-xl gap-1 border border-[#ECEEE4]"><button class="py-2.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-[#26532B] text-white shadow-sm" id="btn-1-repas" type="button"><span class="material-symbols-outlined text-[16px]">looks_one</span><span class="">1 repas / jour</span></button><button class="py-2.5 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 text-[#556056] hover:text-[#26532B]" id="btn-2-repas" type="button"><span class="material-symbols-outlined text-[16px]">looks_two</span><span class="">2 repas / jour</span></button></div></div>
+<!-- Meal Slots Config -->
+<div class="space-y-2.5 pt-1"><!-- Repas 1 (Always active) -->
+<div class="bg-[#FAF9F5] p-3 rounded-xl border border-[#ECEEE4] flex items-center justify-between"><div class="flex items-center gap-2.5"><div class="w-8 h-8 rounded-lg bg-[#EAF1EA] text-[#26532B] flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">wb_sunny</span></div><div><p class="text-[11px] font-bold uppercase tracking-wider text-[#556056]">Repas 1</p><p class="text-xs text-[#1A1C19] font-medium">Distribution Principale</p></div></div><div class="relative flex items-center"><input class="text-sm font-bold text-[#26532B] bg-white border border-[#D5E1D5] rounded-lg px-2.5 py-1.5 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#26532B]/30" id="time-repas-1" type="time" value="12:00"></div></div><!-- Repas 2 (Conditional or dimmed if 1 repas/jour) -->
+<div class="bg-[#FAF9F5] p-3 rounded-xl border border-[#ECEEE4] flex items-center justify-between transition-opacity opacity-45 pointer-events-none" id="repas-2-container"><div class="flex items-center gap-2.5"><div class="w-8 h-8 rounded-lg bg-[#EAF1EA] text-[#26532B] flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">nights_stay</span></div><div><p class="text-[11px] font-bold uppercase tracking-wider text-[#556056]">Repas 2</p><p class="text-xs text-[#1A1C19] font-medium" id="repas-2-sublabel">Désactivé en mode 1 repas</p></div></div><div class="relative flex items-center"><input class="text-sm font-bold text-[#26532B] bg-white border border-[#D5E1D5] rounded-lg px-2.5 py-1.5 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#26532B]/30 disabled:bg-gray-100 disabled:text-gray-400" disabled="disabled" id="time-repas-2" type="time" value="19:30"></div></div></div></div>
+<!-- Calendar Section (Free Selection of Days) -->
+<div class="bg-white rounded-2xl p-4 border border-[#ECEEE4] shadow-[0_2px_8px_rgba(38,83,43,0.03)] space-y-3.5"><div><div class="flex items-center justify-between"><h2 class="text-sm font-bold text-[#1A1C19] flex items-center gap-1.5"><span class="material-symbols-outlined text-[#26532B] text-[18px]">calendar_today</span> Jours de distribution</h2></div><p class="text-[12px] text-[#556056] mt-1 leading-snug">Touchez un jour pour activer ou désactiver la distribution selon votre rythme personnalisé.</p></div>
+<!-- Quota informational reminder banner -->
+<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2 transition-all hidden" id="quota-warning"><span class="material-symbols-outlined text-amber-600 text-[18px] shrink-0">info</span><span class="" id="quota-warning-text">7ème case allouée : ce jour bénéficiera du repas restant (1 case).</span></div>
+<!-- Quick presets -->
+<div><div class="flex items-center justify-between mb-2"><label class="text-[11px] font-bold tracking-wider uppercase text-[#556056]">Raccourcis rapides</label><button class="text-[11px] font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-full transition-colors flex items-center gap-1" id="btn-clear" type="button"><span class="material-symbols-outlined text-[13px]">delete_sweep</span> Effacer tout</button></div><div class="flex flex-wrap gap-1.5"><button class="px-3 py-1.5 rounded-full bg-[#F4F4EF] hover:bg-[#EAF1EA] text-[#26532B] text-xs font-semibold transition-colors" id="preset-all" type="button">Tous les jours</button><button class="px-3 py-1.5 rounded-full bg-[#F4F4EF] hover:bg-[#EAF1EA] text-[#26532B] text-xs font-semibold transition-colors" id="preset-alt" type="button">1 jour sur 2</button><button class="px-3 py-1.5 rounded-full bg-[#F4F4EF] hover:bg-[#EAF1EA] text-[#26532B] text-xs font-semibold transition-colors" id="preset-week" type="button">Semaine 1</button></div></div>
+<!-- Calendar Grid: Week 1 & Week 2 -->
+<div class="space-y-3 pt-1"><div><div class="flex items-center justify-between mb-1.5 px-0.5"><span class="text-xs font-bold text-[#1A1C19]">Semaine 1</span><span class="text-[11px] text-[#556056] font-medium" id="week1-summary">6 distributions</span></div><div class="grid grid-cols-7 gap-1 text-center" id="grid-week-1"><div class="flex flex-col items-center gap-1 min-w-0"><span class="text-[11px] font-bold uppercase text-[#26532B]">L</span><button type="button" aria-label="Jour 28" class="w-9 h-9 rounded-full bg-[#26532B] text-white font-extrabold text-xs flex items-center justify-center shadow-md active:scale-95 transition-all ring-2 ring-[#26532B]/20 cursor-pointer">28</button><span class="text-[9px] font-semibold leading-tight mt-0.5 tracking-tight text-[#26532B] text-center px-0.5 truncate w-full">1 repas</span></div><div class="flex flex-col items-center gap-1 min-w-0"><span class="text-[11px] font-bold uppercase text-[#26532B]">M</span><button type="button" aria-label="Jour 29" class="w-9 h-9 rounded-full bg-[#26532B] text-white font-extrabold text-xs flex items-center justify-center shadow-md active:scale-95 transition-all ring-2 ring-[#26532B]/20 cursor-pointer">29</button><span class="text-[9px] font-semibold leading-tight mt-0.5 tracking-tight text-[#26532B] text-center px-0.5 truncate w-full">1 repas</span></div><div class="flex flex-col items-center gap-1 min-w-0"><span class="text-[11px] font-bold uppercase text-[#26532B]">M</span><button type="button" aria-label="Jour 30" class="w-9 h-9 rounded-full bg-[#26532B] text-white font-extrabold text-xs flex items-center justify-center shadow-md active:scale-95 transition-all ring-2 ring-[#26532B]/20 cursor-pointer">30</button><span class="text-[9px] font-semibold leading-tight mt-0.5 tracking-tight text-[#26532B] text-center px-0.5 truncate w-full">1 repas</span></div><div class="flex flex-col items-center gap-1 min-w-0"><span class="text-[11px] font-bold uppercase text-[#26532B]">J</span><button type="button" aria-label="Jour 1" class="w-9 h-9 rounded-full bg-[#26532B] text-white font-extrabold text-xs flex items-center justify-center shadow-md active:scale-95 transition-all ring-2 ring-[#26532B]/20 cursor-pointer">1</button><span class="text-[9px] font-semibold leading-tight mt-0.5 tracking-tight text-[#26532B] text-center px-0.5 truncate w-full">1 repas</span></div><div class="flex flex-col items-center gap-1 min-w-0"><span class="text-[11px] font-bold uppercase text-[#26532B]">V</span><button type="button" aria-label="Jour 2" class="w-9 h-9 rounded-full bg-[#26532B] text-white font-extrabold text-xs flex items-center justify-center shadow-md active:scale-95 transition-all ring-2 ring-[#26532B]/20 cursor-pointer">2</button><span class="text-[9px] font-semibold leading-tight mt-0.5 tracking-tight text-[#26532B] text-center px-0.5 truncate w-full">1 repas</span></div><div class="flex flex-col items-center gap-1 min-w-0"><span class="text-[11px] font-bold uppercase text-[#26532B]">S</span><button type="button" aria-label="Jour 3" class="w-9 h-9 rounded-full bg-[#26532B] text-white font-extrabold text-xs flex items-center justify-center shadow-md active:scale-95 transition-all ring-2 ring-[#26532B]/20 cursor-pointer">3</button><span class="text-[9px] font-semibold leading-tight mt-0.5 tracking-tight text-[#26532B] text-center px-0.5 truncate w-full">1 repas</span></div><div class="flex flex-col items-center gap-1 min-w-0"><span class="text-[11px] font-bold uppercase text-[#8C988D]">D</span><button type="button" aria-label="Jour 4" class="w-9 h-9 rounded-full bg-[#EAEFE8] text-[#556056] hover:bg-[#DDE7DE] hover:text-[#26532B] font-bold text-xs flex items-center justify-center active:scale-95 transition-all cursor-pointer">4</button><span class="text-[9px] font-semibold leading-tight mt-0.5 tracking-tight text-stone-400 text-center px-0.5 truncate w-full">Repos</span></div></div></div>
+<div><div class="flex items-center justify-between mb-1.5 px-0.5"><span class="text-xs font-bold text-[#1A1C19]">Semaine 2</span><span class="text-[11px] text-[#556056] font-medium" id="week2-summary">0 distribution</span></div><div class="grid grid-cols-7 gap-1 text-center" id="grid-week-2"><div class="flex flex-col items-center gap-1 min-w-0"><span class="text-[11px] font-bold uppercase text-[#8C988D]">L</span><button type="button" aria-label="Jour 5" class="w-9 h-9 rounded-full bg-[#EAEFE8] text-[#556056] hover:bg-[#DDE7DE] hover:text-[#26532B] font-bold text-xs flex items-center justify-center active:scale-95 transition-all cursor-pointer">5</button><span class="text-[9px] font-semibold leading-tight mt-0.5 tracking-tight text-stone-400 text-center px-0.5 truncate w-full">Repos</span></div><div class="flex flex-col items-center gap-1 min-w-0"><span class="text-[11px] font-bold uppercase text-[#8C988D]">M</span><button type="button" aria-label="Jour 6" class="w-9 h-9 rounded-full bg-[#EAEFE8] text-[#556056] hover:bg-[#DDE7DE] hover:text-[#26532B] font-bold text-xs flex items-center justify-center active:scale-95 transition-all cursor-pointer">6</button><span class="text-[9px] font-semibold leading-tight mt-0.5 tracking-tight text-stone-400 text-center px-0.5 truncate w-full">Repos</span></div><div class="flex flex-col items-center gap-1 min-w-0"><span class="text-[11px] font-bold uppercase text-[#8C988D]">M</span><button type="button" aria-label="Jour 7" class="w-9 h-9 rounded-full bg-[#EAEFE8] text-[#556056] hover:bg-[#DDE7DE] hover:text-[#26532B] font-bold text-xs flex items-center justify-center active:scale-95 transition-all cursor-pointer">7</button><span class="text-[9px] font-semibold leading-tight mt-0.5 tracking-tight text-stone-400 text-center px-0.5 truncate w-full">Repos</span></div><div class="flex flex-col items-center gap-1 min-w-0"><span class="text-[11px] font-bold uppercase text-[#8C988D]">J</span><button type="button" aria-label="Jour 8" class="w-9 h-9 rounded-full bg-[#EAEFE8] text-[#556056] hover:bg-[#DDE7DE] hover:text-[#26532B] font-bold text-xs flex items-center justify-center active:scale-95 transition-all cursor-pointer">8</button><span class="text-[9px] font-semibold leading-tight mt-0.5 tracking-tight text-stone-400 text-center px-0.5 truncate w-full">Repos</span></div><div class="flex flex-col items-center gap-1 min-w-0"><span class="text-[11px] font-bold uppercase text-[#8C988D]">V</span><button type="button" aria-label="Jour 9" class="w-9 h-9 rounded-full bg-[#EAEFE8] text-[#556056] hover:bg-[#DDE7DE] hover:text-[#26532B] font-bold text-xs flex items-center justify-center active:scale-95 transition-all cursor-pointer">9</button><span class="text-[9px] font-semibold leading-tight mt-0.5 tracking-tight text-stone-400 text-center px-0.5 truncate w-full">Repos</span></div><div class="flex flex-col items-center gap-1 min-w-0"><span class="text-[11px] font-bold uppercase text-[#8C988D]">S</span><button type="button" aria-label="Jour 10" class="w-9 h-9 rounded-full bg-[#EAEFE8] text-[#556056] hover:bg-[#DDE7DE] hover:text-[#26532B] font-bold text-xs flex items-center justify-center active:scale-95 transition-all cursor-pointer">10</button><span class="text-[9px] font-semibold leading-tight mt-0.5 tracking-tight text-stone-400 text-center px-0.5 truncate w-full">Repos</span></div><div class="flex flex-col items-center gap-1 min-w-0"><span class="text-[11px] font-bold uppercase text-[#8C988D]">D</span><button type="button" aria-label="Jour 11" class="w-9 h-9 rounded-full bg-[#EAEFE8] text-[#556056] hover:bg-[#DDE7DE] hover:text-[#26532B] font-bold text-xs flex items-center justify-center active:scale-95 transition-all cursor-pointer">11</button><span class="text-[9px] font-semibold leading-tight mt-0.5 tracking-tight text-stone-400 text-center px-0.5 truncate w-full">Repos</span></div></div></div></div></div>
+<!-- Main Action Button with 3 interactive states -->
+<div class="pt-1"><button class="w-full py-3.5 px-4 rounded-xl bg-[#26532B] hover:bg-[#1a3b1f] active:scale-[0.99] text-white font-bold text-[15px] flex items-center justify-center gap-2.5 shadow-sm transition-all cursor-pointer" id="send-sync-btn" type="button">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24">
+          <path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"></path>
+        </svg>
+        <span class="">Envoyer la programmation au Lotus V7</span>
+      </button><button class="w-full py-3 px-4 mt-2 rounded-xl border-2 border-[#26532B]/25 bg-white hover:bg-[#EAF1EA] text-[#26532B] font-bold text-[14px] flex items-center justify-center gap-2 active:scale-[0.99] transition-all cursor-pointer" id="btn-view-device-program" type="button"><span class="material-symbols-outlined text-[20px]">visibility</span><span>Voir la programmation du distributeur</span></button><button class="w-full py-2.5 px-4 mt-2 rounded-xl border border-stone-200/80 bg-white hover:bg-stone-100 text-[#556056] hover:text-red-600 active:scale-[0.99] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer" id="btn-cancel-schedule" type="button"><span class="material-symbols-outlined text-[16px]">restart_alt</span><span class="">Annuler la programmation du distributeur</span></button></div></div></div>
+
+
+<!-- Programmation actuellement sur le distributeur (lecture seule) -->
+<div id="devprog-modal" class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm hidden opacity-0 pointer-events-none transition-opacity duration-300">
+  <div class="absolute inset-0" id="devprog-backdrop"></div>
+  <div id="devprog-panel" class="relative w-full max-w-[420px] bg-[#FAF9F5] rounded-t-3xl shadow-2xl max-h-[85vh] flex flex-col translate-y-full transition-transform duration-300">
+    <div class="flex items-center justify-between px-5 pt-5 pb-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-full bg-[#EAF1EA] text-[#26532B] flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[22px]">visibility</span></div>
+        <div class="min-w-0">
+          <h3 class="text-[17px] font-bold text-[#1A1C19] leading-tight">Programmation du distributeur</h3>
+          <p class="text-[12px] text-[#556056] truncate" data-device-name>Lotus V7 Atelier</p>
+        </div>
+      </div>
+      <button type="button" id="devprog-close" aria-label="Fermer" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-600 transition-colors shrink-0"><span class="material-symbols-outlined text-[18px]">close</span></button>
+    </div>
+    <div id="devprog-body" class="px-5 pb-4 overflow-y-auto"></div>
+    <div class="px-5 pb-5 pt-1 pb-safe"><button type="button" id="devprog-done" class="w-full h-11 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-sm font-semibold transition-colors">Fermer</button></div>
+  </div>
+</div>
+<script>
+(function() {
+  const MAX_CAPACITY = 7;
+  let mode = 1; // 1 or 2 repas/jour (default is 1 matching screen with 6 days selected)
+
+  // Generate sliding 14 calendar days starting from base
+  const dayLetters = ['D', 'L', 'M', 'M', 'J', 'V', 'S']; // JS getDay: 0=Sun, 1=Mon, ...
+  const daysData = [];
+  const baseDate = new Date();   // la vue démarre au jour civil actuel (affichage seul : dayIndex 0..13 envoyé à l'ESP32 inchangé)
+  
+  for (let i = 0; i < 14; i++) {
+    const cur = new Date(baseDate);
+    cur.setDate(baseDate.getDate() + i);
+    daysData.push({
+      dateNum: cur.getDate(),
+      dayLabel: dayLetters[cur.getDay()],     // initiale réelle du jour (D, L, M, M, J, V, S)
+      // selectedType: null (repos), 'full' (1 repas in mode 1, or 2 repas in mode 2), 'partial' (1 repas solde in mode 2)
+      selectedType: null
+    });
+  }
+
+  // Pre-seed matching current screen: 6 days in week 1 with 1 repas (indices 0 to 5)
+  for (let i = 0; i < 6; i++) {
+    daysData[i].selectedType = 'full';
+  }
+
+  // DOM Elements
+  const btn1Repas = document.getElementById('btn-1-repas');
+  const btn2Repas = document.getElementById('btn-2-repas');
+  const repas2Container = document.getElementById('repas-2-container');
+  const repas2Input = document.getElementById('time-repas-2');
+  const repas2Sublabel = document.getElementById('repas-2-sublabel');
+  const timeRepas1Input = document.getElementById('time-repas-1');
+  const quotaText = document.getElementById('quota-text');
+  const quotaBadge = document.getElementById('quota-badge');
+  const gridWeek1 = document.getElementById('grid-week-1');
+  const gridWeek2 = document.getElementById('grid-week-2');
+  const week1Summary = document.getElementById('week1-summary');
+  const week2Summary = document.getElementById('week2-summary');
+  const quotaWarning = document.getElementById('quota-warning');
+  const quotaWarningText = document.getElementById('quota-warning-text');
+  const sendBtn = document.getElementById('send-sync-btn');
+  const btnCancelSchedule = document.getElementById('btn-cancel-schedule');
+
+  // Transmission button 3 states manager
+  let syncState = 'idle'; // 'idle' | 'transmitting' | 'success'
+  let syncTimeout = null;
+  let resetSuccessTimeout = null;
+  let deviceCells = null; // dernière grille lue / envoyée (cache pour l'affichage hors connexion)
+  let sendSeq = 0;
+
+  function setSyncButtonState(state) {
+    syncState = state;
+    if (syncTimeout) { clearTimeout(syncTimeout); syncTimeout = null; }
+
+    if (state === 'idle') {
+      sendBtn.disabled = false;
+      sendBtn.className = 'w-full py-3.5 px-4 rounded-xl bg-[#26532B] hover:bg-[#1a3b1f] active:scale-[0.99] text-white font-bold text-[15px] flex items-center justify-center gap-2.5 shadow-sm transition-all cursor-pointer';
+      sendBtn.innerHTML = `
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24">
+          <path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"></path>
+        </svg>
+        <span>Envoyer la programmation au Lotus V7</span>
+      `;
+    } else if (state === 'transmitting') {
+      sendBtn.disabled = true;
+      sendBtn.className = 'w-full py-3.5 px-4 rounded-xl bg-[#26532B]/85 text-white/95 font-bold text-[15px] flex items-center justify-center gap-2.5 shadow-sm transition-all cursor-wait';
+      sendBtn.innerHTML = `
+        <svg class="w-5 h-5 animate-spin text-white shrink-0" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+        </svg>
+        <span>Transmission en cours...</span>
+      `;
+
+    } else if (state === 'success') {
+      sendBtn.disabled = false;
+      sendBtn.className = 'w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-[15px] flex items-center justify-center gap-2.5 shadow-md shadow-emerald-700/20 transition-all cursor-pointer ring-2 ring-emerald-400/40';
+      sendBtn.innerHTML = `
+        <span class="material-symbols-outlined text-[22px] shrink-0 font-bold">check_circle</span>
+        <span>Programmation envoyée !</span>
+      `;
+
+      // Revert automatically to idle after 3.5s or on next user edit
+      if (resetSuccessTimeout) clearTimeout(resetSuccessTimeout);
+      resetSuccessTimeout = setTimeout(() => {
+        if (syncState === 'success') {
+          setSyncButtonState('idle');
+        }
+      }, 3500);
+    }
+  }
+
+  function notifyUserEdit() {
+    if (syncState !== 'idle') {
+      setSyncButtonState('idle');
+    }
+  }
+
+  function calculateReservedSlots() {
+    let count = 0;
+    daysData.forEach(d => {
+      if (mode === 1) {
+        if (d.selectedType === 'full') count += 1;
+      } else {
+        if (d.selectedType === 'full') count += 2;
+        else if (d.selectedType === 'partial') count += 1;
+      }
+    });
+    return count;
+  }
+
+  function showWarning(message, ms) {
+    quotaWarningText.textContent = message;
+    quotaWarning.classList.remove('hidden');
+    clearTimeout(quotaWarning._timer);
+    quotaWarning._timer = setTimeout(() => {
+      quotaWarning.classList.add('hidden');
+    }, ms || 4500);
+  }
+
+  function renderCalendar() {
+    const used = calculateReservedSlots();
+
+    // Update Quota Badge
+    quotaText.textContent = `${used} / ${MAX_CAPACITY} cases réservées`;
+    if (used === MAX_CAPACITY) {
+      quotaBadge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-900 font-extrabold text-xs tracking-tight shadow-sm ring-1 ring-emerald-300';
+    } else {
+      quotaBadge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EAF1EA] text-[#26532B] font-bold text-xs tracking-tight transition-all shadow-sm';
+    }
+
+    // Week Summaries
+    let w1Count = 0;
+    let w2Count = 0;
+    for (let i = 0; i < 7; i++) {
+      if (mode === 1) {
+        if (daysData[i].selectedType === 'full') w1Count += 1;
+      } else {
+        if (daysData[i].selectedType === 'full') w1Count += 2;
+        if (daysData[i].selectedType === 'partial') w1Count += 1;
+      }
+    }
+    for (let i = 7; i < 14; i++) {
+      if (mode === 1) {
+        if (daysData[i].selectedType === 'full') w2Count += 1;
+      } else {
+        if (daysData[i].selectedType === 'full') w2Count += 2;
+        if (daysData[i].selectedType === 'partial') w2Count += 1;
+      }
+    }
+
+    if (week1Summary) week1Summary.textContent = `${w1Count} distribution${w1Count > 1 ? 's' : ''}`;
+    if (week2Summary) week2Summary.textContent = `${w2Count} distribution${w2Count > 1 ? 's' : ''}`;
+
+    // Render Weeks
+    renderWeekGrid(gridWeek1, 0, 7);
+    renderWeekGrid(gridWeek2, 7, 14);
+  }
+
+  function renderWeekGrid(container, startIdx, endIdx) {
+    container.innerHTML = '';
+    const currentUsed = calculateReservedSlots();
+
+    for (let i = startIdx; i < endIdx; i++) {
+      const day = daysData[i];
+      const col = document.createElement('div');
+      col.className = 'flex flex-col items-center gap-1 min-w-0';
+
+      // Day of week letter
+      const letterSpan = document.createElement('span');
+      letterSpan.className = `text-[11px] font-bold uppercase ${day.selectedType ? 'text-[#26532B]' : 'text-[#8C988D]'}`;
+      letterSpan.textContent = day.dayLabel;
+      col.appendChild(letterSpan);
+
+      // Button
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', `Jour ${day.dateNum}`);
+
+      let statusText = 'Repos';
+      let statusClass = 'text-[9px] font-semibold leading-tight mt-0.5 tracking-tight text-stone-400 text-center px-0.5 truncate w-full';
+
+      if (day.selectedType === 'full') {
+        // Dark green button
+        btn.className = 'w-9 h-9 rounded-full bg-[#26532B] text-white font-extrabold text-xs flex items-center justify-center shadow-md active:scale-95 transition-all ring-2 ring-[#26532B]/20 cursor-pointer';
+        btn.textContent = day.dateNum;
+        statusText = mode === 1 ? '1 repas' : '2 repas';
+        statusClass = 'text-[9px] font-semibold leading-tight mt-0.5 tracking-tight text-[#26532B] text-center px-0.5 truncate w-full';
+      } else if (day.selectedType === 'partial') {
+        // Light pastel green button (solde 1 case in mode 2)
+        btn.className = 'w-9 h-9 rounded-full bg-[#BBF7D0] text-[#14532D] font-extrabold text-xs flex items-center justify-center shadow-sm border border-[#86EFAC] active:scale-95 transition-all ring-2 ring-[#86EFAC]/40 cursor-pointer';
+        btn.textContent = day.dateNum;
+        statusText = '1 repas';
+        statusClass = 'text-[8.5px] font-bold leading-tight mt-0.5 tracking-tight text-[#166534] text-center px-0.5 w-full';
+      } else {
+        // Repos
+        btn.textContent = day.dateNum;
+        const canAddFull = mode === 1 ? (currentUsed + 1 <= MAX_CAPACITY) : (currentUsed + 2 <= MAX_CAPACITY);
+        const canAddPartial = mode === 2 && currentUsed === 6; // only 1 case left
+
+        if (canAddFull || canAddPartial) {
+          btn.className = 'w-9 h-9 rounded-full bg-[#EAEFE8] text-[#556056] hover:bg-[#DDE7DE] hover:text-[#26532B] font-bold text-xs flex items-center justify-center active:scale-95 transition-all cursor-pointer';
+        } else {
+          btn.className = 'w-9 h-9 rounded-full bg-stone-100 text-stone-300 font-semibold text-xs flex items-center justify-center cursor-not-allowed';
+        }
+      }
+
+      btn.addEventListener('click', () => {
+        notifyUserEdit();
+        handleDayClick(i);
+      });
+      col.appendChild(btn);
+
+      // Status label under button
+      const subLabel = document.createElement('span');
+      subLabel.className = statusClass;
+      if (day.selectedType === 'partial') {
+        subLabel.title = '1 repas (solde 1 case)';
+        subLabel.innerHTML = '1 repas<span class="block text-[7.5px] font-medium text-[#166534] opacity-80">(solde)</span>';
+      } else {
+        subLabel.textContent = statusText;
+      }
+      col.appendChild(subLabel);
+
+      container.appendChild(col);
+    }
+  }
+
+  function handleDayClick(index) {
+    const day = daysData[index];
+    const currentUsed = calculateReservedSlots();
+
+    if (mode === 1) {
+      if (day.selectedType === 'full') {
+        day.selectedType = null;
+        quotaWarning.classList.add('hidden');
+      } else {
+        if (currentUsed < MAX_CAPACITY) {
+          day.selectedType = 'full';
+          quotaWarning.classList.add('hidden');
+        } else {
+          showWarning('Capacité maximale atteinte (7 repas = 7 cases). Désélectionnez un jour pour en ajouter un autre.');
+        }
+      }
+    } else {
+      if (day.selectedType === 'full' || day.selectedType === 'partial') {
+        day.selectedType = null;
+        quotaWarning.classList.add('hidden');
+      } else {
+        const remaining = MAX_CAPACITY - currentUsed;
+        if (remaining >= 2) {
+          day.selectedType = 'full';
+          quotaWarning.classList.add('hidden');
+        } else if (remaining === 1) {
+          day.selectedType = 'partial';
+          showWarning('7ème case allouée : ce jour bénéficiera du repas restant (1 case).');
+        } else {
+          showWarning('Barillet plein (7/7 cases). Désélectionnez un jour pour modifier la programmation.');
+        }
+      }
+    }
+
+    renderCalendar();
+  }
+
+  function switchMode(newMode) {
+    if (mode === newMode) return;
+    notifyUserEdit();
+
+    daysData.forEach(d => {
+      d.selectedType = null;
+    });
+
+    mode = newMode;
+    quotaWarning.classList.add('hidden');
+
+    if (mode === 1) {
+      btn1Repas.className = 'py-2.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-[#26532B] text-white shadow-sm';
+      btn2Repas.className = 'py-2.5 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 text-[#556056] hover:text-[#26532B]';
+      repas2Container.classList.add('opacity-45', 'pointer-events-none');
+      repas2Input.disabled = true;
+      repas2Sublabel.textContent = 'Désactivé en mode 1 repas';
+    } else {
+      btn2Repas.className = 'py-2.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-[#26532B] text-white shadow-sm';
+      btn1Repas.className = 'py-2.5 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 text-[#556056] hover:text-[#26532B]';
+      repas2Container.classList.remove('opacity-45', 'pointer-events-none');
+      repas2Input.disabled = false;
+      repas2Sublabel.textContent = 'Distribution Secondaire';
+    }
+
+    renderCalendar();
+  }
+
+  btn1Repas.addEventListener('click', () => switchMode(1));
+  btn2Repas.addEventListener('click', () => switchMode(2));
+
+  // Presets adapt to current mode
+  document.getElementById('preset-all').addEventListener('click', () => {
+    notifyUserEdit();
+    quotaWarning.classList.add('hidden');
+    daysData.forEach(d => d.selectedType = null);
+
+    if (mode === 1) {
+      for (let i = 0; i < 7; i++) {
+        daysData[i].selectedType = 'full';
+      }
+    } else {
+      daysData[0].selectedType = 'full';
+      daysData[1].selectedType = 'full';
+      daysData[2].selectedType = 'full';
+      daysData[3].selectedType = 'partial';
+    }
+    renderCalendar();
+  });
+
+  document.getElementById('preset-alt').addEventListener('click', () => {
+    notifyUserEdit();
+    quotaWarning.classList.add('hidden');
+    daysData.forEach(d => d.selectedType = null);
+
+    if (mode === 1) {
+      let added = 0;
+      for (let i = 0; i < daysData.length && added < 7; i += 2) {
+        daysData[i].selectedType = 'full';
+        added++;
+      }
+    } else {
+      daysData[0].selectedType = 'full';
+      daysData[2].selectedType = 'full';
+      daysData[4].selectedType = 'full';
+      daysData[6].selectedType = 'partial';
+    }
+    renderCalendar();
+  });
+
+  document.getElementById('preset-week').addEventListener('click', () => {
+    notifyUserEdit();
+    quotaWarning.classList.add('hidden');
+    daysData.forEach(d => d.selectedType = null);
+
+    if (mode === 1) {
+      for (let i = 0; i < 7; i++) {
+        daysData[i].selectedType = 'full';
+      }
+    } else {
+      daysData[0].selectedType = 'full';
+      daysData[1].selectedType = 'full';
+      daysData[2].selectedType = 'full';
+      daysData[3].selectedType = 'partial';
+    }
+    renderCalendar();
+  });
+
+  document.getElementById('btn-clear').addEventListener('click', () => {
+    notifyUserEdit();
+    quotaWarning.classList.add('hidden');
+    daysData.forEach(d => d.selectedType = null);
+    renderCalendar();
+  });
+
+  // ---------- Annuler / lire la programmation du DISTRIBUTEUR (le brouillon de l'app n'est jamais modifié) ----------
+  const cancelBtnDefaultHtml = btnCancelSchedule.innerHTML;
+  const cancelBtnDefaultClass = btnCancelSchedule.className;
+  const cancelBase = 'w-full py-2.5 px-4 mt-2 rounded-xl border font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors ';
+  let cancelFlashTimer = null, cancelBusy = false;
+
+  function flashCancelButton(icon, text, cls) {
+    btnCancelSchedule.className = cls;
+    btnCancelSchedule.innerHTML = '<span class="material-symbols-outlined text-[16px]">' + icon + '</span><span>' + esc(text) + '</span>';
+    clearTimeout(cancelFlashTimer);
+    cancelFlashTimer = setTimeout(() => {
+      btnCancelSchedule.className = cancelBtnDefaultClass;
+      btnCancelSchedule.innerHTML = cancelBtnDefaultHtml;
+    }, 2800);
+  }
+  function esc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+  // CANCEL_PROGRAM (0x01 → 0x28), après lecture 0x14 pour savoir s'il y a quelque chose à annuler.
+  btnCancelSchedule.addEventListener('click', async () => {
+    if (cancelBusy) return;
+    cancelBusy = true;
+    const app = window.feederBle, B = window.LotusBle;
+    try {
+      const cells = await app.client.readProgram();
+      if (!B.hasActiveProgram(cells)) {
+        deviceCells = null;
+        flashCancelButton('info', 'Aucune programmation active sur le distributeur', cancelBase + 'border-stone-200/80 bg-stone-50 text-[#556056]');
+        return;
+      }
+      await app.client.cancelProgram();
+      deviceCells = null;
+      setSyncButtonState('idle');
+      flashCancelButton('check_circle', 'Programmation du distributeur annulée', cancelBase + 'border-emerald-200 bg-emerald-50 text-emerald-700');
+    } catch (e) {
+      flashCancelButton('error', app.errorMessage(e), cancelBase + 'border-red-200 bg-red-50 text-red-600');
+    } finally { cancelBusy = false; }
+  });
+
+  // Sync button click handler
+  // Envoi : [0x00, N, (jour, heure, minute) × N], N de 1 à 7, jour = 0..13 (cycle de 14 jours), puis relecture 0x14 → 0x30 pour vérifier.
+  sendBtn.addEventListener('click', async () => {
+    if (syncState === 'transmitting') return;
+    const app = window.feederBle, B = window.LotusBle;
+    let events;
+    try {
+      events = B.eventsFromCalendar(daysData, mode, { t1: timeRepas1Input.value, t2: repas2Input.value });
+    } catch (e) { showWarning(app.errorMessage(e)); return; }
+    // Le Jour 1 est aujourd'hui : un repas du Jour 1 à une heure déjà passée ne partirait pas aujourd'hui
+    // (le distributeur ne le servirait qu'au cycle suivant, 14 jours plus tard) → envoi refusé.
+    {
+      const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+      const pad = n => String(n).padStart(2, '0');
+      const past = events.filter(ev => ev.day === 0 && ev.hour * 60 + ev.minute < nowMin);
+      if (past.length) {
+        const hh = past.map(ev => pad(ev.hour) + ':' + pad(ev.minute)).join(' et ');
+        showWarning('Programmation non envoyée : le Jour 1 est aujourd\'hui, et ' + (past.length > 1 ? 'les repas de ' + hh + ' sont déjà passés' : 'le repas de ' + hh + ' est déjà passé') +
+                    ' (il est ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + '). Choisissez une heure plus tard, ou laissez le Jour 1 vide pour commencer demain.', 10000);
+        return;
+      }
+    }
+    const seq = ++sendSeq;
+    setSyncButtonState('transmitting');
+    try {
+      await app.client.sendProgram(events);
+      deviceCells = events;
+      if (seq === sendSeq && syncState === 'transmitting') setSyncButtonState('success');
+      const cur = app.client.currentCell;                   // 0x27 : case courante du carrousel
+      if (cur != null && cur !== 0) showWarning('Programmation enregistrée, mais le carrousel n\'est pas en position de départ (la position vide, après la case 7) : il est sur la case ' + cur + '. Le premier repas ne sera donc pas la case ' + 1 + (cur === 7 ? ' : il tombera sur la position vide' : ' : ce sera la case ' + (cur + 1)) + '. Pour repartir de la case 1, faites la recharge depuis l\'écran Remplissage jusqu\'à « Terminer et verrouiller la trappe ».');
+    } catch (e) {
+      if (seq === sendSeq && syncState === 'transmitting') setSyncButtonState('idle');
+      showWarning(app.errorMessage(e));
+    }
+  });
+
+  // GET_PROGRAM (0x14 → 0x30) : affichage de la grille réellement stockée dans l'ESP32.
+  function renderDeviceProgram(st) {
+    const body = document.getElementById('devprog-body');
+    const app = window.feederBle, B = window.LotusBle;
+    let html = '';
+    if (st.stale) {
+      html += '<p class="text-[11.5px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3 flex items-start gap-1.5"><span class="material-symbols-outlined text-[15px] shrink-0 mt-px">bluetooth_disabled</span><span>Distributeur non connecté : dernière lecture connue.</span></p>';
+    }
+    if (st.loading) {
+      html += '<div class="flex flex-col items-center py-10 text-[#556056]"><span class="material-symbols-outlined text-[30px] animate-spin mb-2">autorenew</span><p class="text-[13px] font-semibold">Lecture du distributeur…</p></div>';
+    } else if (st.error) {
+      html += '<div class="flex flex-col items-center text-center py-8"><div class="w-14 h-14 rounded-full bg-red-50 text-red-600 flex items-center justify-center mb-3"><span class="material-symbols-outlined text-[28px]">bluetooth_disabled</span></div><p class="text-[15px] font-bold text-[#1A1C19]">Lecture impossible</p><p class="text-[12.5px] text-[#556056] mt-1.5 max-w-[270px] leading-snug">' + esc(st.error) + '</p></div>';
+    } else if (!st.cells || !B.hasActiveProgram(st.cells)) {
+      html += '<div class="flex flex-col items-center text-center py-8"><div class="w-14 h-14 rounded-full bg-[#EAEFE8] text-[#8C988D] flex items-center justify-center mb-3"><span class="material-symbols-outlined text-[28px]">event_busy</span></div>' +
+        '<p class="text-[17px] font-bold text-[#1A1C19]">Aucune programmation active</p>' +
+        '<p class="text-[12.5px] text-[#556056] mt-1.5 max-w-[260px] leading-snug">Le distributeur ne contient aucune distribution programmée. Envoyez une programmation depuis cet écran.</p></div>';
+    } else {
+      const days = B.groupEventsByDay(st.cells);          // [{ day: 0..13, events: [{ day, hour, minute }] }]
+      const active = st.cells.length;
+      const meals = B.eventsPerDay(st.cells);
+      const hours = Array.from(new Set(st.cells.map(c => B.formatHHMM(c.hour, c.minute)))).sort().join(' · ');
+      const stat = (l, v) => '<div class="bg-white rounded-xl border border-[#ECEEE4] p-2.5"><p class="text-[10px] font-bold uppercase tracking-wider text-[#556056]">' + l + '</p><p class="text-[13px] font-bold text-[#1A1C19] mt-0.5 leading-snug">' + v + '</p></div>';
+      html += '<div class="space-y-3.5">' +
+        '<div class="flex items-center gap-1.5 text-[12px] font-semibold text-emerald-700"><span class="material-symbols-outlined text-[16px]">check_circle</span>Programmation active</div>' +
+        '<div class="grid grid-cols-3 gap-2">' + stat('Cadence', meals + (meals > 1 ? ' repas' : ' repas') + ' / jour') + stat('Horaires', esc(hours)) + stat('Distributions', active + ' / 7') + '</div>';
+      html += '<div class="bg-white rounded-2xl border border-[#ECEEE4] p-3.5 space-y-3">';
+      days.forEach(d => {
+        html += '<div><p class="text-xs font-bold text-[#1A1C19] mb-1.5">Jour ' + (d.day + 1) + '</p><div class="flex flex-wrap gap-1.5">' +
+          d.events.map(c => '<span class="px-2.5 py-1 rounded-full bg-[#26532B] text-white text-[11px] font-bold">' + B.formatHHMM(c.hour, c.minute) + '</span>').join('') + '</div></div>';
+      });
+      const sum = window.feederPlus && window.feederPlus.programSummary();      // v15 : état des repas (firmware V3.21)
+      if (sum) html += '<p class="text-[12px] font-semibold ' + (sum.done ? 'text-amber-800' : 'text-[#556056]') + ' leading-snug">' + (sum.done ? 'Programmation terminée : toutes les cases sont passées, rechargez le distributeur. ' : '') + sum.served + ' repas servi(s), ' + sum.missed + ' manqué(s), ' + (sum.total - sum.served - sum.missed) + ' à venir.</p>';
+      html += '</div><p class="text-[10.5px] text-[#8C988D] leading-snug">« Jour 1 » est le premier jour du calendrier de programmation. Chaque repas est servi une seule fois (rattrapé jusqu\'à 3 h après son heure en cas de coupure de courant) ; le journal des repas est dans Réglages.</p></div>';
+    }
+    body.innerHTML = html;
+  }
+
+  const devProgModal = document.getElementById('devprog-modal');
+  const devProgPanel = document.getElementById('devprog-panel');
+  let devProgTimer = null, devProgSeq = 0;
+  async function openDeviceProgram() {
+    const app = window.feederBle;
+    const seq = ++devProgSeq;
+    clearTimeout(devProgTimer);
+    devProgModal.classList.remove('hidden');
+    setTimeout(() => {
+      devProgModal.classList.remove('opacity-0', 'pointer-events-none');
+      devProgPanel.classList.remove('translate-y-full');
+    }, 10);
+    if (app.client.state !== 'authenticated') {
+      renderDeviceProgram(deviceCells ? { cells: deviceCells, stale: true } : { error: "Connectez-vous au distributeur (écran Connexion) pour lire sa programmation." });
+      return;
+    }
+    renderDeviceProgram({ loading: true });
+    try {
+      const cells = await app.client.readProgram();
+      deviceCells = cells;
+      if (seq === devProgSeq) renderDeviceProgram({ cells });
+    } catch (e) {
+      if (seq === devProgSeq) renderDeviceProgram({ error: app.errorMessage(e) });
+    }
+  }
+  function closeDeviceProgram() {
+    devProgSeq++;
+    devProgModal.classList.add('opacity-0', 'pointer-events-none');
+    devProgPanel.classList.add('translate-y-full');
+    devProgTimer = setTimeout(() => devProgModal.classList.add('hidden'), 300);
+  }
+  document.getElementById('btn-view-device-program').addEventListener('click', openDeviceProgram);
+  document.getElementById('devprog-close').addEventListener('click', closeDeviceProgram);
+  document.getElementById('devprog-done').addEventListener('click', closeDeviceProgram);
+  document.getElementById('devprog-backdrop').addEventListener('click', closeDeviceProgram);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !devProgModal.classList.contains('hidden')) closeDeviceProgram();
+  });
+
+  // Initial render
+  setSyncButtonState('idle');
+  renderCalendar();
+})();
+</script>
+    </section>
+
+    <!-- ÉCRAN 4 : Contrôle -->
+    <section id="screen-4" class="hidden" inert="">
+<div class="flex-1 w-full bg-[#FAF9F5] pt-14 pb-28"><div class="flex flex-col w-full px-5 pt-3 space-y-4 max-w-md mx-auto"><!-- Header Titre & Statut (Style Nénuphar de l'image de référence) -->
+<div class="pt-1 mb-1"><h1 class="text-[26px] font-bold text-stone-900 tracking-tight leading-tight mb-1.5 break-words" data-device-name id="device-main-title">Lotus V7 Atelier</h1><div class="flex items-center gap-1.5"><span data-conn-dot class="w-2 h-2 rounded-full bg-red-500 inline-block"></span><span data-conn-text class="text-xs font-semibold text-red-600">Déconnecté</span></div></div>
+<!-- CARTE 1 : Recentrage Trappe -->
+<div class="bg-card-bg rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-border-subtle flex flex-col space-y-4">
+<div class="flex flex-col items-center text-center">
+<div class="flex items-center justify-center gap-1.5 text-gray-400 mb-1">
+<span class="material-symbols-outlined text-[16px]">sync_alt</span>
+<span class="text-[11px] uppercase tracking-wider font-semibold">RECENTRAGE TRAPPE · FERMÉE</span>
+</div>
+<div class="text-[28px] font-bold text-text-main tracking-tight" id="trap-offset-val">0.0°</div>
+<div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 mt-1 rounded-full bg-[#F4F6F1] text-[11px] font-medium text-forest-primary">
+
+
+</div>
+<p class="text-[11.5px] text-gray-400 mt-1 max-w-[260px] leading-tight">Réglez la position fermée de la trappe (étanchéité, par pas de 0,5°). Enregistré dans le distributeur.</p>
+</div>
+<!-- Commandes micro-pas et retour à zéro -->
+<div class="grid grid-cols-3 gap-2 w-full">
+<button class="h-11 rounded-xl bg-[#F4F6F1] hover:bg-[#E9EDE5] text-forest-dark text-[13px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-all shadow-xs" id="trap-dec" type="button"><span class="material-symbols-outlined text-[17px]">rotate_left</span><span class="">-1.0°</span></button>
+<button class="h-11 rounded-xl bg-[#F4F6F1] hover:bg-[#E9EDE5] text-gray-700 text-[13px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-all shadow-xs" id="trap-zero" type="button">
+<span class="material-symbols-outlined text-[15px] text-gray-500">replay</span>
+<span class="">Zéro</span>
+</button>
+<button class="h-11 rounded-xl bg-[#F4F6F1] hover:bg-[#E9EDE5] text-forest-dark text-[13px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-all shadow-xs" id="trap-inc" type="button"><span class="">+1.0°</span><span class="material-symbols-outlined text-[17px]">rotate_right</span></button>
+</div>
+<!-- Bouton Valider / Enregistrer la position -->
+<button class="w-full h-11 rounded-xl bg-[#26532B] hover:bg-[#1B4323] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-all shadow-sm" id="trap-save" type="button">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+<span class="">Valider la modification</span>
+</button>
+</div>
+<!-- CARTE 2 : Recentrage Trappe · position ouverte (servo) -->
+<div class="bg-card-bg rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-border-subtle flex flex-col space-y-4">
+<div class="flex flex-col items-center text-center">
+<div class="flex items-center justify-center gap-1.5 text-gray-400 mb-1">
+<span class="material-symbols-outlined text-[16px]">sync_alt</span>
+<span class="text-[11px] uppercase tracking-wider font-semibold">RECENTRAGE TRAPPE · OUVERTE</span>
+</div>
+<div class="text-[28px] font-bold text-text-main tracking-tight" id="srv-offset-val">0.000°</div>
+<div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 mt-1 rounded-full bg-[#F4F6F1] text-[11px] font-medium text-forest-primary">
+
+
+</div>
+<p class="text-[11.5px] text-gray-400 mt-1 max-w-[260px] leading-tight">Réglez la position ouverte de la trappe (servo, par pas de 0,225°). Enregistré dans le distributeur.</p>
+</div>
+<!-- Commandes micro-pas et retour à zéro -->
+<div class="flex flex-col gap-2 w-full"><div class="grid grid-cols-2 gap-2 w-full"><button class="h-10 rounded-xl bg-[#F4F6F1] hover:bg-[#E9EDE5] text-forest-dark text-[12.5px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-all shadow-xs" id="srv-dec-1" type="button"><span class="material-symbols-outlined text-[16px]">rotate_left</span><span class="">-0.900°</span></button><button class="h-10 rounded-xl bg-[#F4F6F1] hover:bg-[#E9EDE5] text-forest-dark text-[12.5px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-all shadow-xs" id="srv-inc-1" type="button"><span class="">+0.900°</span><span class="material-symbols-outlined text-[16px]">rotate_right</span></button></div><div class="grid grid-cols-3 gap-2 w-full"><button class="h-11 rounded-xl bg-[#F4F6F1] hover:bg-[#E9EDE5] text-forest-dark text-[12.5px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-all shadow-xs" id="srv-dec" type="button"><span class="material-symbols-outlined text-[16px]">rotate_left</span><span class="">-0.225°</span></button><button class="h-11 rounded-xl bg-[#F4F6F1] hover:bg-[#E9EDE5] text-gray-700 text-[13px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-all shadow-xs" id="srv-zero" type="button"><span class="material-symbols-outlined text-[15px] text-gray-500">replay</span><span class="">Zéro</span></button><button class="h-11 rounded-xl bg-[#F4F6F1] hover:bg-[#E9EDE5] text-forest-dark text-[12.5px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-all shadow-xs" id="srv-inc" type="button"><span class="">+0.225°</span><span class="material-symbols-outlined text-[16px]">rotate_right</span></button></div></div>
+<!-- Bouton Valider / Enregistrer la position -->
+<button class="w-full h-11 rounded-xl bg-[#26532B] hover:bg-[#1B4323] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-all shadow-sm" id="srv-save" type="button">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+<span class="">Valider la modification</span>
+</button>
+</div>
+<!-- CARTE 3 : Centrage du carrousel (automatique, par le verrou) -->
+<div class="bg-card-bg rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-border-subtle flex flex-col items-center text-center">
+<div class="flex items-center justify-center gap-1.5 text-gray-400 mb-1">
+<span class="material-symbols-outlined text-[16px]">lock</span>
+<span class="text-[11px] uppercase tracking-wider font-semibold">CENTRAGE DU CARROUSEL</span>
+</div>
+<div class="text-[20px] font-bold text-text-main tracking-tight">Automatique</div>
+<p class="text-[11.5px] text-gray-400 mt-1 max-w-[270px] leading-tight">À chaque case, le verrou arrête le carrousel dans son logement et le jeu est contrôlé (moins de 0,5°). Aucun réglage n'est nécessaire.</p>
+</div>
+<!-- ancien recentrage manuel du carrousel : masqué (conservé pour les scripts) -->
+<div class="bg-card-bg rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-border-subtle flex flex-col space-y-4" style="display:none">
+<div class="flex flex-col items-center text-center">
+<div class="flex items-center justify-center gap-1.5 text-gray-400 mb-1">
+<span class="material-symbols-outlined text-[16px]">sync_alt</span>
+<span class="text-[11px] uppercase tracking-wider font-semibold">RECENTRAGE CARROUSEL</span>
+</div>
+<div class="text-[28px] font-bold text-text-main tracking-tight" id="motor-offset-val">0.000°</div>
+<div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 mt-1 rounded-full bg-[#F4F6F1] text-[11px] font-medium text-forest-primary">
+
+
+</div>
+<p class="text-[11.5px] text-gray-400 mt-1 max-w-[260px] leading-tight">Alignez les cases avec la trappe (par pas de 0,225°). Le carrousel se déplace et le réglage est conservé à chaque retour à zéro.</p>
+</div>
+<!-- Commandes micro-pas et retour à zéro -->
+<div class="flex flex-col gap-2 w-full"><div class="grid grid-cols-2 gap-2 w-full"><button class="h-10 rounded-xl bg-[#F4F6F1] hover:bg-[#E9EDE5] text-forest-dark text-[12.5px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-all shadow-xs" id="motor-dec-1" type="button"><span class="material-symbols-outlined text-[16px]">rotate_left</span><span class="">-1.0°</span></button><button class="h-10 rounded-xl bg-[#F4F6F1] hover:bg-[#E9EDE5] text-forest-dark text-[12.5px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-all shadow-xs" id="motor-inc-1" type="button"><span class="">+1.0°</span><span class="material-symbols-outlined text-[16px]">rotate_right</span></button></div><div class="grid grid-cols-3 gap-2 w-full"><button class="h-11 rounded-xl bg-[#F4F6F1] hover:bg-[#E9EDE5] text-forest-dark text-[12.5px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-all shadow-xs" id="motor-dec" type="button"><span class="material-symbols-outlined text-[16px]">rotate_left</span><span class="">-0.550°</span></button><button class="h-11 rounded-xl bg-[#F4F6F1] hover:bg-[#E9EDE5] text-gray-700 text-[13px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-all shadow-xs" id="motor-zero" type="button"><span class="material-symbols-outlined text-[15px] text-gray-500">replay</span><span class="">Zéro</span></button><button class="h-11 rounded-xl bg-[#F4F6F1] hover:bg-[#E9EDE5] text-forest-dark text-[12.5px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-all shadow-xs" id="motor-inc" type="button"><span class="">+0.550°</span><span class="material-symbols-outlined text-[16px]">rotate_right</span></button></div></div>
+<!-- Bouton Valider / Enregistrer la position -->
+<button class="w-full h-11 rounded-xl bg-[#26532B] hover:bg-[#1B4323] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-all shadow-sm" id="motor-save" type="button">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+<span class="">Valider la modification</span>
+</button>
+</div>
+<!-- SECTION : Activité & Vidange Manuelle (Style Liste Activité Récente de la capture) -->
+<div class="space-y-2.5 pt-2">
+<h2 class="text-[18px] font-bold text-text-main tracking-tight px-1">Actions &amp; Vidange</h2>
+<!-- Item vidange pas-à-pas -->
+<div class="bg-card-bg rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-border-subtle flex items-center justify-between cursor-pointer active:bg-gray-50 transition-colors" id="btn-open-purge">
+<div class="flex items-center gap-3.5 min-w-0">
+<div class="w-10 h-10 rounded-full bg-[#EBF1EB] flex items-center justify-center text-forest-primary flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">restart_alt</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-[14px] font-bold text-text-main truncate">Vidange case par case</span>
+<span class="text-[12px] text-gray-400 truncate">Distribution des cases pour nettoyage</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-gray-400 text-[20px]">chevron_right</span>
+</div><div class="bg-card-bg rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-border-subtle flex items-center justify-between cursor-pointer active:bg-gray-50 transition-colors" id="btn-change-pin"><div class="flex items-center gap-3.5 min-w-0"><div class="w-10 h-10 rounded-full bg-[#EBF1EB] flex items-center justify-center text-forest-primary flex-shrink-0"><span class="material-symbols-outlined text-[20px]">pin</span></div><div class="flex flex-col min-w-0"><span class="text-[14px] font-bold text-text-main truncate">Code PIN de l'appareil</span><span class="text-[12px] text-gray-400 truncate">Modifier le mot de passe à 4 chiffres</span></div></div><span class="material-symbols-outlined text-gray-400 text-[20px]">chevron_right</span></div><div class="bg-card-bg rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-border-subtle flex items-center justify-between cursor-pointer active:bg-gray-50 transition-colors" id="btn-rename-device"><div class="flex items-center gap-3.5 min-w-0"><div class="w-10 h-10 rounded-full bg-[#EBF1EB] flex items-center justify-center text-forest-primary flex-shrink-0"><span class="material-symbols-outlined text-[20px]">edit</span></div><div class="flex flex-col min-w-0"><span class="text-[14px] font-bold text-text-main truncate">Renommer l'appareil</span><span class="text-[12px] text-gray-400 truncate">Personnaliser le nom du distributeur</span></div></div><span class="material-symbols-outlined text-gray-400 text-[20px]">chevron_right</span></div>
+<div class="bg-card-bg rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-border-subtle flex items-center justify-between cursor-pointer active:bg-gray-50 transition-colors" id="btn-reset-carousel" style="display:none"><div class="flex items-center gap-3.5 min-w-0"><div class="w-10 h-10 rounded-full bg-[#EBF1EB] flex items-center justify-center text-forest-primary flex-shrink-0"><span class="material-symbols-outlined text-[20px]">sync_alt</span></div><div class="flex flex-col min-w-0"><span class="text-[14px] font-bold text-text-main truncate" id="reset-carousel-title">Réinitialiser le carrousel</span><span class="text-[12px] text-gray-400 truncate" id="reset-carousel-sub">Remet le recentrage du carrousel à 0</span></div></div><span class="material-symbols-outlined text-gray-400 text-[20px]">chevron_right</span></div><div class="bg-card-bg rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-border-subtle flex items-center justify-between cursor-pointer active:bg-gray-50 transition-colors" id="btn-reset-servo"><div class="flex items-center gap-3.5 min-w-0"><div class="w-10 h-10 rounded-full bg-[#EBF1EB] flex items-center justify-center text-forest-primary flex-shrink-0"><span class="material-symbols-outlined text-[20px]">tune</span></div><div class="flex flex-col min-w-0"><span class="text-[14px] font-bold text-text-main truncate" id="reset-servo-title">Réinitialiser le servo de trappe</span><span class="text-[12px] text-gray-400 truncate" id="reset-servo-sub">Remet les offsets ouverture et étanchéité à 0°</span></div></div><span class="material-symbols-outlined text-gray-400 text-[20px]">chevron_right</span></div><button type="button" id="btn-disconnect" disabled class="w-full mt-2 h-12 rounded-2xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-[14px] flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"><span class="material-symbols-outlined text-[20px]">link_off</span><span id="btn-disconnect-label">Déconnecter le distributeur</span></button>
+</div>
+</div>
+<!-- Notification Toast flottante pour rétroaction en direct -->
+<div class="fixed top-16 inset-x-4 max-w-sm mx-auto z-50 transform -translate-y-12 opacity-0 pointer-events-none transition-all duration-300 ease-out flex items-center gap-3 p-3.5 bg-stone-900/95 text-white backdrop-blur-md rounded-2xl shadow-xl border border-white/10" id="toast-feedback">
+<div class="w-7 h-7 rounded-full bg-[#26532B] flex items-center justify-center text-white flex-shrink-0" id="toast-icon-wrap">
+<span class="material-symbols-outlined text-[18px]" id="toast-icon">check</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-[13px] font-semibold tracking-tight text-white" id="toast-title">Commande envoyée</span>
+<span class="text-[11.5px] text-stone-300 truncate" id="toast-msg">Retour à zéro en cours sur Lotus V7...</span>
+</div>
+</div>
+<!-- Pop-up Modale 2 : Vidage Case par Case -->
+<div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-xs hidden transition-all duration-300 opacity-0 pointer-events-none" id="bottom-sheet-purge">
+<div class="absolute inset-0" id="bottom-sheet-backdrop"></div>
+<div class="relative w-full max-w-md bg-white rounded-t-3xl p-6 shadow-2xl z-10 transform translate-y-full transition-transform duration-300" id="bottom-sheet-panel">
+<div class="w-10 h-1 rounded-full bg-stone-300 mx-auto mb-4"></div>
+<div class="flex items-center justify-between mb-4">
+<div>
+<h3 class="text-lg font-bold text-stone-900">Vidange case par case</h3>
+<p class="text-xs text-stone-500" id="sheet-current-case-label">Case 1 / 7</p>
+</div>
+<button class="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-600 hover:bg-stone-200 transition-colors" id="btn-close-bottom-sheet">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<div class="grid grid-cols-7 gap-1.5 my-4">
+<div class="sheet-slot h-8 rounded-lg bg-forest-primary text-white text-[12px] font-bold flex items-center justify-center ring-2 ring-forest-dark ring-offset-1 transition-all">1</div>
+<div class="sheet-slot h-8 rounded-lg bg-[#EBF1EB] text-forest-primary text-[12px] font-bold flex items-center justify-center transition-all">2</div>
+<div class="sheet-slot h-8 rounded-lg bg-[#EBF1EB] text-forest-primary text-[12px] font-bold flex items-center justify-center transition-all">3</div>
+<div class="sheet-slot h-8 rounded-lg bg-[#EBF1EB] text-forest-primary text-[12px] font-bold flex items-center justify-center transition-all">4</div>
+<div class="sheet-slot h-8 rounded-lg bg-[#EBF1EB] text-forest-primary text-[12px] font-bold flex items-center justify-center transition-all">5</div>
+<div class="sheet-slot h-8 rounded-lg bg-[#EBF1EB] text-forest-primary text-[12px] font-bold flex items-center justify-center transition-all">6</div>
+<div class="sheet-slot h-8 rounded-lg bg-[#EBF1EB] text-forest-primary text-[12px] font-bold flex items-center justify-center transition-all">7</div>
+</div>
+<div class="bg-[#F8F9F7] rounded-xl p-3 text-center my-3 text-xs text-stone-600" id="sheet-step-feedback">
+      Prêt à libérer la case n°1
+    </div>
+<div class="flex gap-2.5 mt-4">
+<button class="flex-1 h-11 rounded-xl bg-[#26532B] text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all" id="sheet-btn-step">
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+        Avancer à la case suivante
+      </button>
+<button class="h-11 px-4 rounded-xl bg-stone-100 text-stone-700 text-xs font-semibold hover:bg-stone-200 transition-colors" id="sheet-btn-done">
+        Terminé
+      </button>
+</div>
+</div>
+</div><div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs hidden transition-all duration-300 opacity-0 pointer-events-none px-4" id="modal-rename-device"><div class="absolute inset-0" id="modal-rename-backdrop"></div><div class="relative w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl z-10 transition-transform duration-300" id="modal-rename-panel"><div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-full bg-[#EBF1EB] flex items-center justify-center text-forest-primary flex-shrink-0"><span class="material-symbols-outlined text-[20px]">edit</span></div><h3 class="text-lg font-bold text-stone-900">Renommer l'appareil</h3></div><button class="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-600 hover:bg-stone-200 transition-colors" id="btn-close-rename-modal" type="button"><span class="material-symbols-outlined text-[18px]">close</span></button></div><p class="text-xs text-stone-500 mb-4">Attribuez un nom personnalisé pour identifier facilement ce distributeur.</p><div class="mb-5"><label class="block text-[11px] uppercase tracking-wider font-semibold text-stone-500 mb-1.5" for="input-device-name">Nom du distributeur</label><input class="w-full h-11 px-3.5 rounded-xl border border-stone-200 text-sm font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#26532B] bg-[#FAF9F5] transition-all" id="input-device-name" placeholder="Lotus V7 Atelier" type="text" value="Lotus V7 Atelier" maxlength="12" autocomplete="off"><p id="rename-error" class="hidden text-[11px] font-medium text-red-600 mt-1.5">Le nom ne peut pas être vide.</p></div><div class="flex gap-2.5"><button class="flex-1 h-11 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition-colors" id="btn-cancel-rename" type="button">Annuler</button><button class="flex-1 h-11 rounded-xl bg-[#26532B] hover:bg-[#1B4323] text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-sm" id="btn-save-rename" type="button"><span class="material-symbols-outlined text-[16px]">check</span>Enregistrer</button></div></div></div><div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs hidden transition-all duration-300 opacity-0 pointer-events-none px-4" id="modal-change-pin"><div class="absolute inset-0" id="pin-change-backdrop"></div><div class="relative w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl z-10 flex flex-col"><div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-full bg-[#EBF1EB] flex items-center justify-center text-forest-primary flex-shrink-0"><span class="material-symbols-outlined text-[20px]">pin</span></div><h3 class="text-lg font-bold text-stone-900">Modifier le code PIN</h3></div><button class="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-600 hover:bg-stone-200 transition-colors" id="btn-close-pin-modal" type="button" aria-label="Fermer"><span class="material-symbols-outlined text-[18px]">close</span></button></div><div class="flex items-center gap-1.5 mb-3"><span class="pin-step-bar h-1 flex-1 rounded-full bg-stone-200 transition-colors"></span><span class="pin-step-bar h-1 flex-1 rounded-full bg-stone-200 transition-colors"></span><span class="pin-step-bar h-1 flex-1 rounded-full bg-stone-200 transition-colors"></span></div><p id="pin-change-step-label" class="text-[11px] uppercase tracking-wider font-semibold text-forest-primary">Étape 1 sur 3 · Code actuel</p><p id="pin-change-desc" class="text-xs text-stone-500 mt-1">Saisissez le code PIN actuel de l'appareil.</p><div class="flex items-center justify-center gap-3 mt-4 mb-2"><div class="pin-change-slot w-12 h-14 rounded-2xl border-2 flex items-center justify-center text-[24px] font-bold transition-all bg-[#FAF9F5] border-[#EEF0E8]"></div><div class="pin-change-slot w-12 h-14 rounded-2xl border-2 flex items-center justify-center text-[24px] font-bold transition-all bg-[#FAF9F5] border-[#EEF0E8]"></div><div class="pin-change-slot w-12 h-14 rounded-2xl border-2 flex items-center justify-center text-[24px] font-bold transition-all bg-[#FAF9F5] border-[#EEF0E8]"></div><div class="pin-change-slot w-12 h-14 rounded-2xl border-2 flex items-center justify-center text-[24px] font-bold transition-all bg-[#FAF9F5] border-[#EEF0E8]"></div></div><p id="pin-change-error" class="hidden text-[11.5px] font-medium text-red-600 text-center leading-snug mb-2"></p><div class="grid grid-cols-3 gap-2 w-full max-w-[270px] mx-auto mt-2 mb-5" id="pin-change-keypad"><button type="button" data-key="1" class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-stone-900 text-[17px] font-bold flex items-center justify-center transition-colors">1</button><button type="button" data-key="2" class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-stone-900 text-[17px] font-bold flex items-center justify-center transition-colors">2</button><button type="button" data-key="3" class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-stone-900 text-[17px] font-bold flex items-center justify-center transition-colors">3</button><button type="button" data-key="4" class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-stone-900 text-[17px] font-bold flex items-center justify-center transition-colors">4</button><button type="button" data-key="5" class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-stone-900 text-[17px] font-bold flex items-center justify-center transition-colors">5</button><button type="button" data-key="6" class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-stone-900 text-[17px] font-bold flex items-center justify-center transition-colors">6</button><button type="button" data-key="7" class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-stone-900 text-[17px] font-bold flex items-center justify-center transition-colors">7</button><button type="button" data-key="8" class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-stone-900 text-[17px] font-bold flex items-center justify-center transition-colors">8</button><button type="button" data-key="9" class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-stone-900 text-[17px] font-bold flex items-center justify-center transition-colors">9</button><button type="button" data-key="C" class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-stone-500 text-[14px] font-semibold flex items-center justify-center transition-colors">C</button><button type="button" data-key="0" class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-stone-900 text-[17px] font-bold flex items-center justify-center transition-colors">0</button><button type="button" data-key="back" aria-label="Effacer" class="h-11 rounded-xl bg-[#FAF9F5] hover:bg-[#EEF0E8] active:scale-95 text-stone-900 flex items-center justify-center transition-colors"><span class="material-symbols-outlined text-[19px]">backspace</span></button></div><div class="flex gap-2.5"><button class="flex-1 h-11 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition-colors" id="pin-change-cancel" type="button">Annuler</button><button class="flex-1 h-11 rounded-xl bg-[#26532B] hover:bg-[#1B4323] text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-sm opacity-40 cursor-not-allowed" id="pin-change-next" type="button" disabled>Continuer</button></div></div></div>
+</div>
+<script>
+  (function () {
+    var S = window.feederState;
+    var $ = function (id) { return document.getElementById(id); };
+
+    // ---------- Toast ----------
+    var toast = $('toast-feedback'), toastTitle = $('toast-title'), toastMsg = $('toast-msg'), toastIcon = $('toast-icon');
+    var toastTimeout = null;
+    function showToast(title, message, icon, isSpinning) {
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTitle.textContent = title;
+      toastMsg.textContent = message;
+      toastIcon.textContent = icon || 'check_circle';
+      toastIcon.classList.toggle('animate-spin', !!isSpinning);
+      toast.classList.remove('-translate-y-12', 'opacity-0', 'pointer-events-none');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      toastTimeout = setTimeout(function () {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('-translate-y-12', 'opacity-0', 'pointer-events-none');
+      }, 2600);
+    }
+    window.feederToast = showToast;
+
+    // ---------- Garde : une commande BLE exige un distributeur connecté et authentifié ----------
+    function needLink(what) {
+      var c = window.feederBle && window.feederBle.client;
+      if (c && c.state === 'authenticated') return true;
+      showToast('Non connecté', 'Connectez-vous au distributeur pour ' + what + '.', 'bluetooth_disabled', false);
+      return false;
+    }
+
+    // ---------- Recentrage : un seul état par réglage, arrondi à chaque opération ----------
+    function round(v, d) { var f = Math.pow(10, d); return Math.round(v * f) / f; }
+    function fmt(v, d) { v = round(v, d); if (v === 0) v = 0; return (v > 0 ? '+' : '') + v.toFixed(d) + '°'; }
+
+    function setupOffset(cfg) {
+      var state = 0;
+      var valEl = $(cfg.valId);
+      function render() { valEl.textContent = fmt(state, cfg.decimals); }
+      cfg.steps.forEach(function (s) {
+        var btn = $(s.id);
+        if (btn) btn.addEventListener('click', function () {
+          state = round(state + s.delta, cfg.decimals);
+          render();
+        });
+      });
+      $(cfg.zeroId).addEventListener('click', function () {
+        state = 0; render();
+        showToast(cfg.zeroTitle, "Rien n'est envoyé tant que vous ne validez pas. Pour effacer les réglages déjà enregistrés : « Réinitialiser le servo ».", 'restart_alt', false);
+      });
+      var save = $(cfg.saveId);
+      save.addEventListener('click', function () {
+        if (!needLink('enregistrer ce réglage')) return;
+        var original = save.innerHTML;
+        save.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">autorenew</span><span>Enregistrement...</span>';
+        save.disabled = true;
+        var wanted = state;
+        cfg.apply(wanted).then(function (r) {
+          state = 0; render();                               // l'offset est enregistré dans le distributeur : on repart de 0
+          var rounded = Math.abs(r.deg - wanted) > 0.0005 ? ' (arrondi au pas de ' + cfg.stepDeg + '°)' : '';
+          showToast(cfg.savedTitle, 'Appliqué : ' + fmt(r.deg, 3) + ' = ' + Math.abs(r.steps) + ' × ' + cfg.stepDeg + '°' + rounded + '. ' + (cfg.note || 'Enregistré dans le distributeur.'), 'task_alt', false);
+        }).catch(function (e) {
+          showToast('Échec du réglage', window.feederBle.errorMessage(e), 'error', false);
+        }).then(function () { save.innerHTML = original; save.disabled = false; });
+      });
+      render();
+    }
+
+    setupOffset({
+      valId: 'trap-offset-val', decimals: 1,
+      steps: [{ id: 'trap-dec', delta: -1.0 }, { id: 'trap-inc', delta: 1.0 }],
+      zeroId: 'trap-zero', saveId: 'trap-save', stepDeg: 0.5,
+      zeroTitle: 'Trappe fermée : réglage en attente remis à 0', savedTitle: 'Trappe fermée réglée',
+      apply: function (deg) {                                  // SEAL_CORRECT_R/L (0x07/0x08) : offset de la position fermée
+        var c = window.feederBle.client, n = window.LotusBle.LotusClient.degreesToSteps(deg, 0.5);
+        return (n ? c.nudgeSeal(n) : Promise.resolve()).then(function () { return { steps: n, deg: n * 0.5 }; });
+      }
+    });
+
+    // Servo de trappe — position OUVERTE : SERVO_CORRECT_R/L (0x05/0x06), pas de 0,225°
+    setupOffset({
+      valId: 'srv-offset-val', decimals: 3,
+      steps: [
+        { id: 'srv-dec-1', delta: -0.9 }, { id: 'srv-inc-1', delta: 0.9 },
+        { id: 'srv-dec', delta: -0.225 }, { id: 'srv-inc', delta: 0.225 }
+      ],
+      zeroId: 'srv-zero', saveId: 'srv-save', stepDeg: 0.225,
+      zeroTitle: 'Trappe ouverte : réglage en attente remis à 0', savedTitle: 'Trappe ouverte réglée',
+      apply: function (deg) {
+        var c = window.feederBle.client, n = window.LotusBle.LotusClient.degreesToSteps(deg, 0.225);
+        return (n ? c.nudgeServo(n) : Promise.resolve()).then(function () { return { steps: n, deg: n * 0.225 }; });
+      }
+    });
+
+    // Carrousel : CAROUSEL_CORRECT_R/L (0x0A/0x0B), pas de 0,225° — le carrousel se déplace, l'offset est mémorisé et réappliqué à chaque retour à zéro
+    setupOffset({
+      valId: 'motor-offset-val', decimals: 3,
+      steps: [
+        { id: 'motor-dec-1', delta: -1.0 }, { id: 'motor-inc-1', delta: 1.0 },
+        { id: 'motor-dec', delta: -0.55 }, { id: 'motor-inc', delta: 0.55 }
+      ],
+      zeroId: 'motor-zero', saveId: 'motor-save', stepDeg: 0.225,
+      zeroTitle: 'Carrousel : réglage en attente remis à 0', savedTitle: 'Carrousel recentré',
+      note: "Le carrousel s'est déplacé ; le réglage est conservé à chaque retour à zéro.",
+      apply: function (deg) {
+        var c = window.feederBle.client, n = window.LotusBle.LotusClient.degreesToSteps(deg, 0.225);
+        return (n ? c.nudgeCarousel(n) : Promise.resolve()).then(function () { return { steps: n, deg: n * 0.225 }; });
+      }
+    });
+
+    // ---------- Overlays (ouverture / fermeture animées) ----------
+    function openOverlay(el) {
+      clearTimeout(el._t);
+      el.classList.remove('hidden');
+      setTimeout(function () {
+        el.classList.remove('opacity-0', 'pointer-events-none');
+        el.classList.add('opacity-100');
+      }, 10);
+    }
+    function closeOverlay(el) {
+      el.classList.add('opacity-0', 'pointer-events-none');
+      el.classList.remove('opacity-100');
+      el._t = setTimeout(function () { el.classList.add('hidden'); }, 300);
+    }
+
+    // ---------- Vidange case par case ----------
+    var sheetModal = $('bottom-sheet-purge'), sheetPanel = $('bottom-sheet-panel');
+    var currentCaseLabel = $('sheet-current-case-label'), stepFeedback = $('sheet-step-feedback');
+    var sheetSlots = document.querySelectorAll('.sheet-slot');
+    var btnStep = $('sheet-btn-step');
+    var currentCase = 1, totalCases = 7;
+
+    function nextCase(c) { return c === 7 ? 0 : c + 1; }   // case amenée (et libérée) par la prochaine avance
+    function updateSheetSlots() {
+      var nx = nextCase(currentCase), done = currentCase === 0 ? 0 : currentCase;
+      sheetSlots.forEach(function (slot, idx) {
+        var n = idx + 1;
+        var base = 'sheet-slot h-8 rounded-lg text-[12px] font-bold flex items-center justify-center transition-all ';
+        if (n === nx) slot.className = base + 'bg-forest-primary text-white ring-2 ring-forest-dark ring-offset-1';
+        else if (n <= done) slot.className = base + 'bg-[#E5EAE3] text-gray-400 line-through';
+        else slot.className = base + 'bg-[#EBF1EB] text-forest-primary';
+      });
+      currentCaseLabel.textContent = currentCase === 0 ? 'Position vide' : 'Case ' + currentCase + ' / ' + totalCases;
+      stepFeedback.textContent = nx === 0 ? 'Prochaine avance : position vide (rien ne tombe)' : 'Prêt à libérer la case n°' + nx;
+    }
+    function openSheet() {
+      var cl = window.feederBle && window.feederBle.client;           // reprend la position connue du carrousel (8 positions : cases 1 à 7 + position vide)
+      if (cl && cl.currentCell != null) currentCase = cl.currentCell;
+      updateSheetSlots();
+      sheetModal.classList.remove('hidden');
+      setTimeout(function () {
+        sheetModal.classList.remove('opacity-0', 'pointer-events-none');
+        sheetModal.classList.add('opacity-100');
+        sheetPanel.classList.remove('translate-y-full');
+        sheetPanel.classList.add('translate-y-0');
+      }, 10);
+    }
+    function closeSheet() {
+      sheetModal.classList.add('opacity-0', 'pointer-events-none');
+      sheetModal.classList.remove('opacity-100');
+      sheetPanel.classList.remove('translate-y-0');
+      sheetPanel.classList.add('translate-y-full');
+      setTimeout(function () { sheetModal.classList.add('hidden'); }, 300);
+    }
+    $('btn-open-purge').addEventListener('click', function (e) { e.stopPropagation(); openSheet(); });
+    $('btn-close-bottom-sheet').addEventListener('click', closeSheet);
+    $('sheet-btn-done').addEventListener('click', closeSheet);
+    $('bottom-sheet-backdrop').addEventListener('click', closeSheet);
+    btnStep.addEventListener('click', function () {
+      var c = window.feederBle && window.feederBle.client;
+      if (!c || c.state !== 'authenticated') { stepFeedback.textContent = 'Distributeur non connecté.'; return; }
+      btnStep.disabled = true;
+      stepFeedback.innerHTML = '<span class="material-symbols-outlined text-[16px] animate-spin align-middle mr-1">rotate_right</span> ' + (nextCase(currentCase) === 0 ? 'Passage de la position vide...' : 'Distribution case ' + nextCase(currentCase) + ' en cours...');
+      c.stepManual(true).then(function (next) {               // vidange : avec vibrations (V3.21) ; 0x27 : prochaine case à servir
+        currentCase = next == null ? nextCase(currentCase) : next;
+        updateSheetSlots();
+      }).catch(function (e) {
+        stepFeedback.textContent = window.feederBle.errorMessage(e);
+      }).then(function () { btnStep.disabled = false; });
+    });
+
+    // ---------- Réinitialisations (confirmation en deux appuis) ----------
+    function twoTapAction(ids, title0, sub0, subArmed, what, run) {
+      var armed = false, timer = null;
+      var row = $(ids[0]), t = $(ids[1]), sub = $(ids[2]);
+      function disarm() { armed = false; clearTimeout(timer); t.textContent = title0; sub.textContent = sub0; row.classList.remove('border-red-300', 'bg-red-50'); }
+      row.addEventListener('click', function () {
+        if (!needLink(what)) return;
+        if (!armed) {
+          armed = true;
+          t.textContent = 'Appuyez à nouveau pour confirmer';
+          sub.textContent = subArmed;
+          row.classList.add('border-red-300', 'bg-red-50');
+          timer = setTimeout(disarm, 4000);
+          return;
+        }
+        disarm();
+        run();
+      });
+    }
+    // RESET_SERVO_OFFSETS (0x10 → 0x24) : offsets ouverture + fermeture de la trappe à 0
+    twoTapAction(['btn-reset-servo', 'reset-servo-title', 'reset-servo-sub'], 'Réinitialiser le servo de trappe',
+      'Remet les offsets ouverture et fermeture à 0°', 'Les réglages enregistrés seront effacés', 'réinitialiser le servo', function () {
+        window.feederBle.client.resetServoOffsets().then(function () {
+          showToast('Servo réinitialisé', 'Offsets ouverture et fermeture de la trappe remis à 0°.', 'tune', false);
+        }).catch(function (e) { showToast('Échec', window.feederBle.errorMessage(e), 'error', false); });
+      });
+    // RESET_CAROUSEL_OFFSET (0x0C → 0x25) : recentrage du carrousel à 0 (appliqué au prochain retour à zéro)
+    twoTapAction(['btn-reset-carousel', 'reset-carousel-title', 'reset-carousel-sub'], 'Réinitialiser le carrousel',
+      'Remet le recentrage du carrousel à 0', 'Effacé : lancez un retour à zéro pour l\'appliquer', 'réinitialiser le carrousel', function () {
+        window.feederBle.client.resetCarouselOffset().then(function () {
+          showToast('Carrousel réinitialisé', 'Recentrage remis à 0. Lancez un retour à zéro (écran Remplissage) pour l\'appliquer.', 'sync_alt', false);
+        }).catch(function (e) { showToast('Échec', window.feederBle.errorMessage(e), 'error', false); });
+      });
+
+    // ---------- Déconnexion ----------
+    $('btn-disconnect').addEventListener('click', function () { window.feederAskDisconnect(); });
+
+    // ---------- Renommer l'appareil ----------
+    var modalRename = $('modal-rename-device'), inputName = $('input-device-name'), errRename = $('rename-error');
+    var renameOpen = false, btnSaveRename = $('btn-save-rename');
+    function openRename() {
+      if (!needLink("renommer l'appareil")) return;
+      inputName.value = S.name;
+      errRename.classList.add('hidden');
+      inputName.classList.remove('border-red-400');
+      renameOpen = true;
+      openOverlay(modalRename);
+      setTimeout(function () { inputName.focus(); inputName.select(); }, 60);
+    }
+    function closeRename() { renameOpen = false; closeOverlay(modalRename); }
+    function saveRename() {
+      var v = inputName.value.replace(/\s+/g, ' ').trim();
+      function fail(msg) {
+        errRename.textContent = msg;
+        errRename.classList.remove('hidden');
+        inputName.classList.add('border-red-400');
+        inputName.focus();
+      }
+      if (!v) return fail('Le nom ne peut pas être vide.');
+      try { window.LotusBle.encodeRename(v); } catch (e) { return fail(e.message); }   // 12 octets UTF-8 maximum
+      btnSaveRename.disabled = true;
+      window.feederBle.client.rename(v).then(function () {
+        S.name = v;
+        window.feederApplyName();
+        closeRename();
+        showToast('Appareil renommé', 'Nouveau nom : ' + v, 'edit', false);
+      }).catch(function (e) { fail(window.feederBle.errorMessage(e)); })
+        .then(function () { btnSaveRename.disabled = false; });
+    }
+    $('btn-rename-device').addEventListener('click', openRename);
+    $('btn-close-rename-modal').addEventListener('click', closeRename);
+    $('btn-cancel-rename').addEventListener('click', closeRename);
+    $('modal-rename-backdrop').addEventListener('click', closeRename);
+    $('btn-save-rename').addEventListener('click', saveRename);
+    inputName.addEventListener('input', function () {
+      errRename.classList.add('hidden');
+      inputName.classList.remove('border-red-400');
+    });
+    inputName.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveRename(); } });
+
+    // ---------- Modifier le code PIN (actuel -> nouveau -> confirmation) ----------
+    var modalPin = $('modal-change-pin');
+    var pinSlots = modalPin.querySelectorAll('.pin-change-slot');
+    var pinBars = modalPin.querySelectorAll('.pin-step-bar');
+    var pinErr = $('pin-change-error'), pinNextBtn = $('pin-change-next');
+    var STEPS = [
+      { label: 'Étape 1 sur 3 · Code actuel', desc: "Saisissez le code PIN actuel de l'appareil.", btn: 'Continuer' },
+      { label: 'Étape 2 sur 3 · Nouveau code', desc: 'Choisissez un nouveau code à 4 chiffres.', btn: 'Continuer' },
+      { label: 'Étape 3 sur 3 · Confirmation', desc: 'Saisissez à nouveau le nouveau code pour le confirmer.', btn: 'Enregistrer' }
+    ];
+    var pinStep = 0, pinBuf = '', pinNew = '', pinOpen = false;
+
+    function renderPin() {
+      pinSlots.forEach(function (slot, i) {
+        var filled = i < pinBuf.length;
+        slot.textContent = filled ? '•' : '';
+        slot.className = 'pin-change-slot w-12 h-14 rounded-2xl border-2 flex items-center justify-center text-[24px] font-bold transition-all ' +
+          (filled ? 'bg-[#EBF6EC] border-[#91CA96] text-[#26532B]' : 'bg-[#FAF9F5] border-[#EEF0E8]');
+      });
+      pinBars.forEach(function (b, i) {
+        b.className = 'pin-step-bar h-1 flex-1 rounded-full transition-colors ' + (i <= pinStep ? 'bg-[#26532B]' : 'bg-stone-200');
+      });
+      $('pin-change-step-label').textContent = STEPS[pinStep].label;
+      $('pin-change-desc').textContent = STEPS[pinStep].desc;
+      pinNextBtn.textContent = STEPS[pinStep].btn;
+      var ready = pinBuf.length === 4;
+      pinNextBtn.disabled = !ready;
+      pinNextBtn.classList.toggle('opacity-40', !ready);
+      pinNextBtn.classList.toggle('cursor-not-allowed', !ready);
+    }
+    function showPinError(msg) { pinErr.textContent = msg; pinErr.classList.remove('hidden'); }
+    function clearPinError() { pinErr.classList.add('hidden'); pinErr.textContent = ''; }
+    function addDigit(d) { if (pinBuf.length < 4) { pinBuf += d; clearPinError(); renderPin(); } }
+    function backDigit() { pinBuf = pinBuf.slice(0, -1); renderPin(); }
+    function clearDigits() { pinBuf = ''; renderPin(); }
+
+    function openPin() {
+      if (!needLink('changer le code PIN')) return;
+      pinStep = 0; pinBuf = ''; pinNew = ''; pinOpen = true;
+      clearPinError(); renderPin(); openOverlay(modalPin);
+    }
+    function closePin() { pinOpen = false; pinBuf = ''; pinNew = ''; closeOverlay(modalPin); }
+
+    function pinNext() {
+      if (pinBuf.length !== 4) return;
+      if (pinStep === 0) {
+        if (!S.pin) {   // connexion par appareil de confiance : le PIN actuel est vérifié par le distributeur (0x04 → 0x22 / 0x23)
+          const typed = pinBuf;
+          pinNextBtn.disabled = true;
+          window.feederBle.client.authenticate(typed).then(function () {
+            S.pin = typed; pinStep = 1; pinBuf = ''; clearPinError(); renderPin();
+          }).catch(function (e) {
+            pinBuf = ''; renderPin();
+            showPinError(e && e.code === 'AUTH_FAILED' ? 'Code actuel incorrect. Réessayez.' : window.feederBle.errorMessage(e));
+          });
+          return;
+        }
+        if (pinBuf !== S.pin) { pinBuf = ''; renderPin(); showPinError('Code actuel incorrect. Réessayez.'); return; }
+        pinStep = 1; pinBuf = ''; clearPinError(); renderPin();
+      } else if (pinStep === 1) {
+        if (pinBuf === S.pin) { pinBuf = ''; renderPin(); showPinError("Le nouveau code doit être différent de l'actuel."); return; }
+        pinNew = pinBuf; pinStep = 2; pinBuf = ''; clearPinError(); renderPin();
+      } else {
+        if (pinBuf !== pinNew) {
+          pinStep = 1; pinNew = ''; pinBuf = ''; renderPin();
+          showPinError('Les codes ne correspondent pas. Saisissez à nouveau le nouveau code.');
+          return;
+        }
+        pinNextBtn.disabled = true;
+        window.feederBle.client.changePin(pinNew).then(function () {
+          S.pin = pinNew;
+          var hint = document.getElementById('pin-demo-hint');
+          if (hint) hint.classList.add('hidden');
+          closePin();
+          showToast('Code PIN modifié', 'Le nouveau code est enregistré sur le distributeur.', 'password', false);
+        }).catch(function (e) {
+          pinStep = 1; pinNew = ''; pinBuf = ''; renderPin();
+          showPinError(window.feederBle.errorMessage(e));
+        });
+      }
+    }
+
+    $('btn-change-pin').addEventListener('click', openPin);
+    $('btn-close-pin-modal').addEventListener('click', closePin);
+    $('pin-change-cancel').addEventListener('click', closePin);
+    $('pin-change-backdrop').addEventListener('click', closePin);
+    pinNextBtn.addEventListener('click', pinNext);
+    $('pin-change-keypad').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-key]');
+      if (!b) return;
+      var k = b.getAttribute('data-key');
+      if (k === 'C') clearDigits(); else if (k === 'back') backDigit(); else addDigit(k);
+    });
+
+    // Clavier physique
+    document.addEventListener('keydown', function (e) {
+      if (pinOpen) {
+        if (/^[0-9]$/.test(e.key)) addDigit(e.key);
+        else if (e.key === 'Backspace') backDigit();
+        else if (e.key === 'Enter') pinNext();
+        else if (e.key === 'Escape') closePin();
+      } else if (renameOpen && e.key === 'Escape') {
+        closeRename();
+      }
+    });
+  })();
+
+</script>
+    </section>
+
+  </main>
+
+  <!-- Navigation inférieure unique -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 max-w-[420px] mx-auto h-[68px] px-2 py-2 flex items-center justify-around bg-[#FAF9F5]/95 backdrop-blur-md border-t border-stone-200/80 pb-safe">
+      <button type="button" data-screen="screen-1" onclick="showScreen('screen-1')" class="nav-btn flex-1 flex flex-col items-center justify-center py-1 min-h-[48px] text-stone-400 font-medium hover:text-stone-600 transition-colors">
+        <div class="w-6 h-6 flex items-center justify-center mb-1"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24"><path d="M5.5 6.5L14.5 15.5L10 20.5V3.5L14.5 8.5L5.5 17.5"></path><path d="M17.5 9a4.2 4.2 0 0 1 0 6"></path><path d="M20.5 6.5a8 8 0 0 1 0 11" stroke-width="2"></path></svg></div>
+        <span class="text-[11px] leading-none tracking-tight">Connexion</span>
+      </button>
+      <button type="button" data-screen="screen-2" disabled aria-disabled="true" onclick="showScreen('screen-2')" class="nav-btn opacity-40 cursor-not-allowed flex-1 flex flex-col items-center justify-center py-1 min-h-[48px] text-stone-400 font-medium hover:text-stone-600 transition-colors">
+        <div class="w-6 h-6 flex items-center justify-center mb-1"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="4" rx="1" width="18" x="3" y="4"></rect><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"></path><line x1="10" x2="14" y1="12" y2="12"></line></svg></div>
+        <span class="text-[11px] leading-none tracking-tight">Remplissage</span>
+      </button>
+      <button type="button" data-screen="screen-3" disabled aria-disabled="true" onclick="showScreen('screen-3')" class="nav-btn opacity-40 cursor-not-allowed flex-1 flex flex-col items-center justify-center py-1 min-h-[48px] text-stone-400 font-medium hover:text-stone-600 transition-colors">
+        <div class="w-6 h-6 flex items-center justify-center mb-1"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><line x1="7" x2="7" y1="2" y2="5"></line><line x1="17" x2="17" y1="2" y2="5"></line><line x1="4" x2="20" y1="8" y2="8"></line><path d="M4 5h16a1 1 0 0 1 1 1v5.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"></path><path d="M4 11.5v6.5a2 2 0 0 0 2 2h4.5"></path><circle cx="16.5" cy="16.5" r="4.5" stroke-width="2"></circle><polyline points="16.5 14 16.5 16.5 18 17.5" stroke-width="1.8"></polyline></svg></div>
+        <span class="text-[11px] leading-none tracking-tight">Programmation</span>
+      </button>
+      <button type="button" data-screen="screen-4" disabled aria-disabled="true" onclick="showScreen('screen-4')" class="nav-btn opacity-40 cursor-not-allowed flex-1 flex flex-col items-center justify-center py-1 min-h-[48px] text-stone-400 font-medium hover:text-stone-600 transition-colors">
+        <div class="w-6 h-6 flex items-center justify-center mb-1"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><line x1="4" x2="4" y1="21" y2="14"></line><line x1="4" x2="4" y1="10" y2="3"></line><line x1="12" x2="12" y1="21" y2="12"></line><line x1="12" x2="12" y1="8" y2="3"></line><line x1="20" x2="20" y1="21" y2="16"></line><line x1="20" x2="20" y1="12" y2="3"></line><line x1="1" x2="7" y1="14" y2="14"></line><line x1="9" x2="15" y1="8" y2="8"></line><line x1="17" x2="23" y1="16" y2="16"></line></svg></div>
+        <span class="text-[11px] leading-none tracking-tight">Contrôle</span>
+      </button>
+  </nav>
+
+  <!-- Confirmation de déconnexion (globale) -->
+  <div id="disconnect-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm hidden opacity-0 pointer-events-none transition-opacity duration-300">
+    <div class="absolute inset-0" id="disconnect-backdrop"></div>
+    <div class="relative w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl border border-[#EEF0E8] flex flex-col items-center text-center">
+      <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mb-3"><span class="material-symbols-outlined text-[26px]">link_off</span></div>
+      <h3 class="text-[19px] font-bold text-[#1A1C19] tracking-tight">Déconnecter le distributeur ?</h3>
+      <p class="text-[13px] text-[#5F665C] mt-1.5 leading-relaxed px-1">La liaison avec <span class="font-semibold text-[#1A1C19]" id="disconnect-name">Lotus V7</span> sera coupée. Vous pourrez vous reconnecter à tout moment.</p>
+      <div class="flex items-center gap-3 w-full mt-5">
+        <button type="button" id="disconnect-cancel" class="flex-1 py-3 px-4 rounded-xl border border-[#EEF0E8] bg-[#FAF9F5] hover:bg-[#EEF0E8] text-[#5F665C] font-semibold text-[14px] active:scale-95 transition-all">Annuler</button>
+        <button type="button" id="disconnect-confirm" class="flex-1 py-3 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-[14px] flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-sm"><span class="material-symbols-outlined text-[18px]">link_off</span>Déconnecter</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alerte bloquante : appareil occupé (0x31) -->
+  <div id="locked-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm hidden opacity-0 pointer-events-none transition-opacity duration-300">
+    <div class="relative w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl border border-[#EEF0E8] flex flex-col items-center text-center">
+      <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mb-3"><span class="material-symbols-outlined text-[26px]">lock</span></div>
+      <h3 class="text-[19px] font-bold text-[#1A1C19] tracking-tight">Distributeur occupé</h3>
+      <p class="text-[13px] text-[#5F665C] mt-1.5 leading-relaxed px-1" id="locked-text">Une programmation est en cours, aucun mouvement possible.</p>
+      <div class="flex items-center gap-3 w-full mt-5">
+        <button type="button" id="locked-close" class="flex-1 py-3 px-4 rounded-xl border border-[#EEF0E8] bg-[#FAF9F5] hover:bg-[#EEF0E8] text-[#5F665C] font-semibold text-[14px] active:scale-95 transition-all">OK</button>
+        <button type="button" id="locked-retry" class="flex-1 py-3 px-4 rounded-xl bg-[#26532B] hover:bg-[#1d4122] text-white font-bold text-[14px] flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-sm disabled:opacity-40">Vérifier</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Message bloquant : mouvement refusé, appareil occupé (0x29). La barre de navigation reste accessible. -->
+  <div id="busy-modal" style="position:fixed;left:0;right:0;top:0;bottom:68px;z-index:30" class="flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm hidden opacity-0 pointer-events-none transition-opacity duration-300">
+    <div class="relative w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl border border-[#EEF0E8] flex flex-col items-center text-center">
+      <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mb-3"><span class="material-symbols-outlined text-[26px]">block</span></div>
+      <h3 class="text-[19px] font-bold text-[#1A1C19] tracking-tight">Mouvement impossible</h3>
+      <p class="text-[13px] text-[#5F665C] mt-1.5 leading-relaxed px-1">L'appareil est occupé : aucun mouvement n'est possible pour le moment. Vous pouvez continuer à naviguer dans l'application.</p>
+      <button type="button" id="busy-ok" class="w-full mt-5 py-3 px-4 rounded-xl bg-[#26532B] hover:bg-[#1d4122] text-white font-bold text-[14px] active:scale-95 transition-all shadow-sm">Compris</button>
+    </div>
+  </div>
+
+  <!-- Bascule d'écrans + état de connexion -->
+  <script>
+    // ---------- État de connexion partagé par tous les écrans ----------
+    var LOCKED_SCREENS = ['screen-2', 'screen-3', 'screen-4'];
+    function feederRender() {
+      var on = !!feederState.connected;
+
+      // pastilles « Connecté / Déconnecté » des écrans
+      document.querySelectorAll('[data-conn-dot]').forEach(function (el) {
+        el.classList.toggle('bg-emerald-600', on);
+        el.classList.toggle('bg-red-500', !on);
+      });
+      document.querySelectorAll('[data-conn-text]').forEach(function (el) {
+        el.textContent = on ? 'Connecté' : 'Déconnecté';
+        el.classList.toggle('text-emerald-700', on);
+        el.classList.toggle('text-red-600', !on);
+      });
+
+      // écran principal : recherche (hors connexion) ou carte du distributeur connecté
+      document.getElementById('search-section').classList.toggle('hidden', on);
+      document.getElementById('device-section').classList.toggle('hidden', !on);
+
+      // VERROU : sans appareil connecté, rien n'est utilisable en dehors de l'écran principal
+      LOCKED_SCREENS.forEach(function (id) {
+        var s = document.getElementById(id);
+        if (on) s.removeAttribute('inert'); else s.setAttribute('inert', '');
+      });
+      document.querySelectorAll('.nav-btn').forEach(function (btn) {
+        if (btn.dataset.screen === 'screen-1') return;
+        btn.disabled = !on;
+        btn.setAttribute('aria-disabled', String(!on));
+        btn.classList.toggle('opacity-40', !on);
+        btn.classList.toggle('cursor-not-allowed', !on);
+      });
+      if (!on) {
+        var shown = document.querySelector('main > section.block');
+        if (shown && shown.id !== 'screen-1') showScreen('screen-1');
+      }
+
+      var main = document.getElementById('btn-disconnect');
+      if (main) {
+        main.disabled = !on;
+        var lab = document.getElementById('btn-disconnect-label');
+        if (lab) lab.textContent = on ? 'Déconnecter le distributeur' : 'Aucun distributeur connecté';
+      }
+    }
+    function feederApplyName() {
+      document.querySelectorAll('[data-device-name]').forEach(function (el) { el.textContent = feederState.name; });
+      var c = feederState.connected;
+      if (c) {
+        var t = document.querySelector('[data-conn-title="' + c + '"]');
+        if (t) t.textContent = feederState.name;
+      }
+    }
+    function feederSetConnected(id) { feederState.connected = id; feederRender(); }
+
+    // ---------- Déconnexion avec confirmation ----------
+    var discModal = document.getElementById('disconnect-modal');
+    var discTimer = null;
+    function feederAskDisconnect() {
+      var c = feederState.connected;
+      if (!c) return;
+      var t = document.querySelector('[data-conn-title="' + c + '"]');
+      document.getElementById('disconnect-name').textContent = t ? t.textContent : feederState.name;
+      clearTimeout(discTimer);
+      discModal.classList.remove('hidden');
+      setTimeout(function () { discModal.classList.remove('opacity-0', 'pointer-events-none'); }, 10);
+    }
+    function feederCloseDisconnect() {
+      discModal.classList.add('opacity-0', 'pointer-events-none');
+      discTimer = setTimeout(function () { discModal.classList.add('hidden'); }, 300);
+    }
+    function feederDisconnect() {
+      var t = document.querySelector('[data-conn-title="' + feederState.connected + '"]');
+      var name = t ? t.textContent : 'Le distributeur';
+      feederCloseDisconnect();
+      feederSetConnected(null);                 // avant client.disconnect() : l'écouteur 'disconnected' ne fait alors rien
+      if (window.feederBle) window.feederBle.client.disconnect();
+      showScreen('screen-1');
+      if (typeof showSuccessBanner === 'function') {
+        showSuccessBanner(name + ' a été déconnecté.');
+        setTimeout(function () { if (typeof hideSuccessBanner === 'function') hideSuccessBanner(); }, 4000);
+      }
+    }
+    if (window.feederBle) {
+      if (!window.feederBle.available) {                 // aucun Bluetooth utilisable : la recherche est désactivée
+        var sb = document.getElementById('scan-btn');
+        sb.disabled = true;
+        document.getElementById('ble-unavailable').classList.remove('hidden');
+      }
+      // Liaison coupée par l'appareil (hors de portée, extinction, verrouillage PIN…)
+      window.feederBle.client.on('disconnected', function () {
+        if (!feederState.connected) return;
+        feederSetConnected(null);
+        showScreen('screen-1');
+        showErrorBanner('Liaison Bluetooth perdue : le distributeur est déconnecté.');
+      });
+    } else {
+      document.body.insertAdjacentHTML('afterbegin', '<div class="fixed top-0 inset-x-0 z-50 bg-red-600 text-white text-xs font-semibold text-center p-2">lotus-ble.js introuvable : placez-le à côté de index.html.</div>');
+    }
+    document.getElementById('disconnect-cancel').addEventListener('click', feederCloseDisconnect);
+    document.getElementById('disconnect-backdrop').addEventListener('click', feederCloseDisconnect);
+    document.getElementById('disconnect-confirm').addEventListener('click', feederDisconnect);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !discModal.classList.contains('hidden')) feederCloseDisconnect();
+    });
+
+    // ---------- Verrou de sécurité des mouvements ----------
+    var MOTION_IDS = ['btn-refill-action', 'trap-save', 'srv-save', 'motor-save', 'btn-open-purge', 'sheet-btn-step', 'btn-reset-servo', 'btn-reset-carousel'];
+    function feederSetMotionLock(on) {
+      MOTION_IDS.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (on) {
+          if (el.dataset.lock !== '1') { el.dataset.lock = '1'; el.dataset.wasDisabled = el.disabled ? '1' : ''; }
+          if ('disabled' in el) el.disabled = true;
+          el.setAttribute('aria-disabled', 'true');
+          el.classList.add('opacity-40', 'pointer-events-none');
+        } else if (el.dataset.lock === '1') {
+          el.dataset.lock = '';
+          if ('disabled' in el) el.disabled = el.dataset.wasDisabled === '1';
+          el.removeAttribute('aria-disabled');
+          el.classList.remove('opacity-40', 'pointer-events-none');
+        }
+      });
+    }
+    var lockedModal = document.getElementById('locked-modal');
+    function feederShowLocked() {
+      document.getElementById('locked-text').textContent = 'Une programmation est en cours, aucun mouvement possible.';
+      lockedModal.classList.remove('hidden');
+      setTimeout(function () { lockedModal.classList.remove('opacity-0', 'pointer-events-none'); }, 10);
+    }
+    function feederHideLocked() {
+      lockedModal.classList.add('opacity-0', 'pointer-events-none');
+      setTimeout(function () { lockedModal.classList.add('hidden'); }, 300);
+    }
+    document.getElementById('locked-close').addEventListener('click', feederHideLocked);
+    document.getElementById('locked-retry').addEventListener('click', async function () {
+      var btn = this; btn.disabled = true;
+      try {
+        if (!(await window.feederBle.client.checkIdle())) document.getElementById('locked-text').textContent = 'Toujours en cours : les mouvements restent bloqués. Réessayez dans quelques instants.';
+      } catch (e) { document.getElementById('locked-text').textContent = window.feederBle.errorMessage(e); }
+      btn.disabled = false;
+    });
+
+    var busyModal = document.getElementById('busy-modal');
+    var BUSY_TXT_DEFAULT = "L'appareil est occupé : aucun mouvement n'est possible pour le moment. Vous pouvez continuer à naviguer dans l'application.";
+    function feederShowBusy() {
+      var txt = busyModal.querySelector('p');
+      if (txt) txt.textContent = BUSY_TXT_DEFAULT;
+      var c = window.feederBle && window.feederBle.client;
+      if (c && c.state === 'authenticated' && !c.locked) {
+        c.readProgram().then(function (cells) {
+          if (txt && window.LotusBle && window.LotusBle.hasActiveProgram(cells))
+            txt.textContent = "Une programmation est active sur le distributeur : la recharge, la vidange et les réglages sont bloqués pour ne pas décaler les repas. Annulez la programmation (écran Programmation) pour les utiliser.";
+        }, function () {});
+      }
+      busyModal.classList.remove('hidden');
+      setTimeout(function () { busyModal.classList.remove('opacity-0', 'pointer-events-none'); }, 10);
+    }
+    function feederHideBusy() {
+      busyModal.classList.add('opacity-0', 'pointer-events-none');
+      setTimeout(function () { busyModal.classList.add('hidden'); }, 300);
+    }
+    document.getElementById('busy-ok').addEventListener('click', feederHideBusy);
+    function showScreen(screenId) {
+      feederHideBusy();                         // naviguer ferme le message : le menu n'est jamais bloqué
+      if (screenId !== 'screen-1' && !feederState.connected) {      // garde : écrans verrouillés sans appareil connecté
+        screenId = 'screen-1';
+        if (typeof showErrorBanner === 'function') showErrorBanner("Connectez-vous d'abord à un distributeur.");
+      }
+      document.querySelectorAll('main > section').forEach(function (section) {
+        section.classList.add('hidden');
+        section.classList.remove('block');
+      });
+      var target = document.getElementById(screenId);
+      if (target) {
+        target.classList.remove('hidden');
+        target.classList.add('block');
+      }
+      document.querySelectorAll('.nav-btn').forEach(function (btn) {
+        var active = btn.dataset.screen === screenId;
+        btn.classList.toggle('text-[#26532b]', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('text-stone-400', !active);
+        btn.classList.toggle('font-medium', !active);
+      });
+      window.scrollTo({ top: 0 });
+    }
+    showScreen('screen-1');
+    feederRender();
+
+    // (aucune connexion automatique au lancement : l'appareil doit être trouvé par le scan puis validé par « Connecter »)
+    if (window.feederBle) {
+      // 0x31 reçue tardivement pendant une connexion en cours (ex. PIN affiché) : on termine la connexion
+      window.feederBle.client.on('autoAuth', function () {
+        if (!feederState.connected && feederPendingDevice) feederOnAuthenticated(feederPendingDevice, true);
+      });
+      setTimeout(function () {}, 0);
+      // ---------- 0x31 reçue une fois authentifié : appareil occupé / programmation en cours ----------
+      window.feederBle.client.on('motionBusy', feederShowBusy);          // 0x29 : à chaque tentative de mouvement refusée
+      window.feederBle.client.on('locked', function () { feederSetMotionLock(true); feederShowLocked(); });
+      window.feederBle.client.on('unlocked', function () {
+        feederSetMotionLock(false); feederHideLocked();
+        if (window.feederToast) window.feederToast('Distributeur disponible', 'Les commandes manuelles sont de nouveau actives.', 'lock_open', false);
+      });
+      window.feederBle.client.on('disconnected', function () { feederHideBusy(); feederSetMotionLock(false); feederHideLocked(); feederHideFound(); });
+    }
+  </script>
+  <script>
+  // Les messages flottants (toasts) étaient rangés dans l'écran Contrôle : invisibles depuis les autres écrans.
+  (function () { var t = document.getElementById('toast-feedback'); if (t && t.closest('section')) document.body.appendChild(t); })();
+  </script>
+  <!-- ---------- Bulle « état du capteur d'angle » (trames 0x43 / 0x44) ---------- -->
+  <style>
+    .fs-sensor{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:2px 8px 2px 6px;border-radius:999px;
+      font-size:11px;font-weight:600;line-height:16px;white-space:nowrap;border:1px solid transparent;cursor:pointer;
+      -webkit-tap-highlight-color:transparent;transition:background-color .25s,color .25s,border-color .25s}
+    .fs-sensor[hidden]{display:none}
+    .fs-sensor i{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+    .fs-sensor.s-wait{background:#f1f1ee;color:#6b6b66;border-color:#e2e2dc}
+    .fs-sensor.s-wait i{animation:fsPulse 1.2s ease-in-out infinite}
+    .fs-sensor.s-ok{background:#e7f3ea;color:#1f6b35;border-color:#c6e3cf}
+    .fs-sensor.s-todo{background:#fdf3dc;color:#8a5a00;border-color:#f3dfa8}
+    .fs-sensor.s-warn{background:#fdeadb;color:#a24a0a;border-color:#f6cfae}
+    .fs-sensor.s-bad{background:#fde4e4;color:#b42318;border-color:#f6c4c0}
+    @keyframes fsPulse{50%{opacity:.25}}
+    @media (prefers-reduced-motion:reduce){.fs-sensor.s-wait i{animation:none}}
+  </style>
+  <script>
+  (function () {
+    var STATES = {
+      wait: ['s-wait', 'Capteur…', "Lecture de l'état du capteur d'angle en cours."],
+      none: ['s-wait', 'Capteur : —', "Ce distributeur ne renvoie pas l'état du capteur (firmware ancien)."],
+      absent: ['s-bad', 'Capteur absent', "Le capteur d'angle ne répond pas : vérifiez son câble (SDA, SCL, 3,3 V, GND)."],
+      nomag: ['s-bad', 'Aimant non détecté', "Le capteur répond mais ne voit pas l'aimant du carrousel."],
+      near: ['s-warn', 'Aimant trop près', "Champ magnétique trop fort : éloignez un peu l'aimant du capteur."],
+      far: ['s-warn', 'Aimant trop loin', "Champ magnétique trop faible : rapprochez l'aimant du capteur."],
+      fault: ['s-warn', 'Capteur en défaut', "Le capteur voit l'aimant, mais son angle ne suit pas la rotation du carrousel (aimant décollé ou qui glisse). Le distributeur ne s'en sert plus et tourne à l'aveugle. Vérifiez l'aimant, puis relancez le retour à zéro."],
+      todo: ['s-todo', 'Capteur OK · zéro à faire', "Capteur et aimant OK. Lancez le retour à zéro pour mesurer la position de la case 1."],
+      weak: ['s-warn', 'Aimant à surveiller', "Le capteur doit beaucoup amplifier le champ de l'aimant (gain AGC élevé) : aimant qui faiblit, ou qui s'éloigne du capteur. Le distributeur fonctionne encore ; contactez le support si cela continue."],
+      weakbad: ['s-bad', 'Aimant faible', "Le champ de l'aimant est très faible (gain AGC très élevé) : risque de positions fausses. Faites vérifier ou remplacer l'aimant du carrousel."],
+      ok: ['s-ok', 'Capteur OK', "Capteur et aimant OK, position zéro mesurée."]
+    };
+    var cur = 'wait', agc = null, waitTimer = null;
+    function pills() { return document.querySelectorAll('[data-sensor-pill]'); }
+    function inject() {
+      document.querySelectorAll('[data-conn-text]').forEach(function (el) {
+        if (el.nextElementSibling && el.nextElementSibling.hasAttribute('data-sensor-pill')) return;
+        var p = document.createElement('span');
+        p.setAttribute('data-sensor-pill', '');
+        p.setAttribute('role', 'button');
+        p.className = 'fs-sensor s-wait';
+        p.hidden = true;
+        p.innerHTML = '<i></i><span></span>';
+        p.addEventListener('click', onTap);
+        el.parentNode.insertBefore(p, el.nextSibling);
+      });
+    }
+    function render(show) {
+      var s = STATES[cur];
+      pills().forEach(function (p) {
+        p.hidden = !show;
+        p.className = 'fs-sensor ' + s[0];
+        p.lastChild.textContent = s[1];
+        p.title = s[2] + (agc != null ? ' (gain AGC : ' + agc + ')' : '');
+      });
+    }
+    function decode(fl, g) {
+      if (!(fl & 0x01)) return 'absent';
+      if (!(fl & 0x02)) return 'nomag';
+      if (fl & 0x08) return 'near';
+      if (fl & 0x04) return 'far';
+      if (!(fl & 0x10)) return 'fault';
+      if (g != null && g > 80) return 'weakbad';      // v15 : AGC (0–128 à 3,3 V) ; normal ≈ 15 à 40
+      if (g != null && g > 60) return 'weak';
+      return (fl & 0x20) ? 'ok' : 'todo';
+    }
+    function client() { return window.feederBle && window.feederBle.client; }
+    function request() {
+      var c = client();
+      if (!c || c.state !== 'authenticated') return;
+      clearTimeout(waitTimer);
+      waitTimer = setTimeout(function () { if (cur === 'wait') { cur = 'none'; render(true); } }, 4000);
+      c.requestSensor().catch(function () {});
+    }
+    function onTap(ev) {
+      ev.stopPropagation();
+      var s = STATES[cur];
+      if (window.feederToast) window.feederToast(s[1], s[2] + (agc != null ? ' Gain AGC : ' + agc + '.' : ''), cur === 'ok' ? 'sensors' : 'error', false);
+      request();
+    }
+    inject();
+    var c = client();
+    if (!c) return;
+    c.on('state', function (st) {
+      if (st === 'authenticated') { cur = 'wait'; agc = null; render(true); request(); }
+      else if (st === 'disconnected') { clearTimeout(waitTimer); cur = 'wait'; agc = null; render(false); }
+    });
+    c.on('event', function (e) {
+      if (e.type === 'sensor') { clearTimeout(waitTimer); agc = (e.flags & 0x01) ? e.agc : null; cur = decode(e.flags, agc); render(true); }
+      else if (e.type === 'invalidCmd' && e.opcode === 0x43) { clearTimeout(waitTimer); cur = 'none'; render(true); }
+      else if (e.type === 'homeDone' && c.state === 'authenticated') { request(); }
+    });
+    if (c.state === 'authenticated') { render(true); request(); }
+  })();
+  </script>
+  <script src="feeder-plus.js"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+# Projet Xcode de FEEDER APP pour iPhone, généré par XcodeGen (codemagic.yaml s'en charge).
+name: FeederApp
+options:
+  bundleIdPrefix: com.feeder
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+  developmentLanguage: fr
+settings:
+  base:
+    MARKETING_VERSION: "15"
+    CURRENT_PROJECT_VERSION: "15"
+targets:
+  FeederApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: Sources
+      - path: Resources/Assets.xcassets
+      - path: www
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: FeederApp
+        PRODUCT_BUNDLE_IDENTIFIER: com.feeder.lotus
+        INFOPLIST_FILE: Support/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        SWIFT_STRICT_CONCURRENCY: minimal
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_BITCODE: NO
+        DEBUG_INFORMATION_FORMAT: dwarf
+    scheme: {}
